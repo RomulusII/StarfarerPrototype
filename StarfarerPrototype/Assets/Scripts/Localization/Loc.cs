@@ -138,6 +138,17 @@ public static class Loc
     }
 
     /// <summary>
+    /// Anahtar tabloda var mı. İsteğe bağlı metinler için (ör. komponent
+    /// açıklaması): yoksa ekrana anahtarın kendisi değil, hiçbir şey yazılmalı.
+    /// </summary>
+    public static bool Has(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return false;
+        EnsureTable();
+        return _table.ContainsKey(key);
+    }
+
+    /// <summary>
     /// Yer tutuculu metin: <c>Loc.T("menu.continue", level)</c>. Biçimleme
     /// aktif dilin kültürüyle yapılır, süreç kültürüyle değil.
     /// </summary>

@@ -36,7 +36,8 @@ public static class PointerInput
     /// Game Over da dahil: gemi yok edilmişken namlunun dönmesinin anlamı yok.
     /// </summary>
     public static bool Locked
-        => UpgradeUI.IsPaused || StartMenuUI.IsOpen || GameManager.IsGameOver;
+        => UpgradeUI.IsPaused || StartMenuUI.IsOpen || GameManager.IsGameOver ||
+           SpeedController.UserPaused;
 
     /// <summary>
     /// Girdiyi donanım yerine üreten kaynak. Simülasyonun sahte pilotu bunu

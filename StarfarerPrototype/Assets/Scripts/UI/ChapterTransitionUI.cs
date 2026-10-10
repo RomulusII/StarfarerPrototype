@@ -60,9 +60,7 @@ public class ChapterTransitionUI : MonoBehaviour
         _canvas.sortingOrder = 50;
 
         var scaler = go.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         go.AddComponent<GraphicRaycaster>();
         _canvasRect = go.GetComponent<RectTransform>();

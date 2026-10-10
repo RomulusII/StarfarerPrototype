@@ -2624,7 +2624,9 @@ bırakıldı.
 | UpgradeUI.cs | Tab ile açılan upgrade ekranı, 4 panel layout |
 | SlotVisual.cs | World-space slot göstergesi — dolu slotta halka, boş slotta daire |
 | EnemyInfoHUD.cs | Fare düşman üstündeyken sol üstte açılan bilgi kutusu |
-| HudLayout.cs | Üst şeridin ortak ölçüleri — bar yüksekliği, YÜKSELT/KAPAT dikdörtgeni |
+| HudLayout.cs | Üst şeridin ortak ölçüleri — bar yüksekliği, YÜKSELT/KAPAT dikdörtgeni; bütün canvas'ların ölçekleyicisi (`SetupScaler`, telefonda arayüz ×1.2) |
+| SafeArea.cs | HUD canvas içeriğini güvenli alana çeker — çentik + mobilde yuvarlak köşe payı |
+| SpeedController.cs | Oyun hızı (1x / 3x / 10x) ve oyuncunun duraklatması (❚❚ düğmesi, P tuşu) |
 | EnemyTier.cs | Düşman tier'ları — çarpanlar, zar tablosu, kayıt kodlaması |
 | TierMarker.cs | Tier'lı düşmanın altındaki chevron işareti |
 | ComponentStats.cs | Komponent sayaçları (hasar, isabet, emilen, üretilen…) + `DamageSource` hasar kaynağı kapsamı |
@@ -3264,7 +3266,50 @@ sayıları kullanır; üçü de 1920×1080 referanslı, match 0.5, yani piksel �
 | Barlar sağda düğmeye yer bırakacak kadar **daralır** | Üst üste binmesinler |
 | **ANA MENÜ** sol GENEL şeridinin dibine taşındı | KAPAT'ın solunda kalsaydı ya kristal barın ucunu örtecek ya da opsiyon panelini aşağı itecekti |
 | Upgrade panellerinin üst kenarı **pikselle** verilir (barın ya da düğmenin altı) | Eski oran (0.95) en-boy oranı değişince piksel ölçülü şeritle çakışırdı |
-| Tarayıcının tam ekran / APK düğmeleri **%50 büyük** (fare 51, dokunmatik 69 px), köşeden 28 / 36 px içeride | Aynı kenar sorunu. **Bakılacak:** upgrade ekranında sağ alttaki bileşen listesinin son satırlarıyla çakışabilir |
+| Tarayıcının tam ekran / APK düğmeleri **%50 büyük** (fare 51, dokunmatik 69 px), sağdan **22vw / 24vw** içeride | Köşedeyken upgrade ekranının bileşen listesinin (sağ %21.5) son satırlarını örtüyordu. Liste oranla çapalı, uzaklık da oranla (vw) |
+| Hız düğmeleri 70×36 → **90×56**, yazı 22 → 30; en solda **duraklat** | Telefonda parmakla isabet ettirilemiyordu. Duraklat solda: hızlar arasında gezinen parmak ona basmasın |
+
+### Duraklatma
+
+`SpeedController`da İKİ ayrı duraklatma var. Sistem duraklatması (upgrade ekranı,
+menü, Game Over) ekran kapanınca biter; oyuncunun duraklatması (❚❚, P) oyuncu
+kaldırana kadar sürer — upgrade ekranı açılıp kapanınca oyun DURAKLI kalır.
+Hız seçmek duraklatmayı kaldırır. Duraklıyken ateş ve nişan kilitli
+(`PointerInput.Locked`) ama düşman bilgi kutusu açık: durmuş sahneyi incelemek
+duraklatmanın işi. Kamera da çalışır (duvar saatiyle).
+
+## Güvenli Alan ve Arayüz Ölçeği — Tasarım Kararları
+
+**Güvenli alan** (`SafeArea`). Telefonların köşeleri yuvarlak; oraya düşen bar,
+düğme ve yazı görünmüyordu. HUD canvas'ları (`SafeArea.Apply`) içeriklerini bir
+"SafeArea" kökünün altına taşır; çapalar köke göre aynen geçerli kalır, yani
+her öğe kendiliğinden içeri çekilir. Sonradan eklenen çocuklar her karede
+oraya alınır — canvas'ı kuran kod hiçbir şey bilmez.
+
+| Karar | Gerekçe |
+|---|---|
+| Pay = max(`Screen.safeArea`, mobilde genişliğin %3.5'i / yüksekliğin %2.5'i) | safeArea çentiği bildirir ama yuvarlak köşeleri çoğu cihazda, tarayıcıda hiçbir şeyi bildirmez |
+| Tam ekranı kaplayan çocuklar (çapa 0..1) **taşınmaz** | Arka plan ve karartma ekranın tamamını örtmeli, kenarda şerit bırakmamalı |
+| Açılış menüsünde canvas değil **panel** güvenli alana alınır | Menünün tamamı tam ekran bir panelin içinde |
+| Bölüm geçişi, Game Over, level bandı **dışarıda** | Ortalanmış içerik; geçiş ekranı balonu dünya→canvas dönüşümüyle konumluyor |
+
+**Arayüz ölçeği** (`HudLayout.UiScale`). Canvas'lar ekran PİKSELİNE göre
+ölçekleniyor: 1080 piksellik telefon ile 1080 piksellik monitör aynı arayüzü
+çiziyor, telefonda her şey fiziksel olarak çok küçük kalıyordu. Kadraj bunu
+zaten düzeltiyordu (cihaz ölçeği), arayüz düzeltmiyordu. Telefonda ×1.2,
+tablette ×1 — kadrajla AYNI sınıflandırmadan (`CameraController.DeviceSizeT`).
+Tarayıcıda sınıf CSS genişliğinden gelir; `Screen.dpi` orada `96 × dpr`dir,
+fiziksel yoğunluk değil. Bütün canvas'lar ölçekleyiciyi tek yerden kurar
+(`HudLayout.SetupScaler`). **Telefonda denenmedi** — upgrade ekranının oranla
+çapalı panellerinde piksel ölçülü içerik %20 büyüdü, taşma olabilir.
+
+## Upgrade Ekranı — Katalog Bilgisi
+
+Boş slotun katalog satırına **tıklamak seçimdir**: bilgi (ad, tip, enerji,
+fiyat ve açıklama) hover bitince de ekranda kalır. Eskiden tıklama da hover gibi
+işliyordu ve dokunmatikte parmak kalkınca gelen "çıkış" bilgiyi aynı anda
+siliyordu — telefonda hiç görünmüyordu. Açıklamalar metin tablosunda
+`<ad anahtarı>.desc`; turret uzmanlaşmaları taban tipinkini kullanır.
 
 ## HUD Uyarıları — Tasarım Kararları
 

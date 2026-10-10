@@ -35,9 +35,7 @@ public class BoostHUD : MonoBehaviour
         _canvas.sortingOrder = 15;
 
         var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         gameObject.AddComponent<GraphicRaycaster>();
 
@@ -69,6 +67,7 @@ public class BoostHUD : MonoBehaviour
         _upgradeLbl.fontSize = 24;
 
         ApplyTexts();
+        SafeArea.Apply(gameObject);
     }
 
     void OnEnable()  => Loc.OnLanguageChanged += ApplyTexts;

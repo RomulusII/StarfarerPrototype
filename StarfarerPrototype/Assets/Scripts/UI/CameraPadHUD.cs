@@ -68,9 +68,7 @@ public class CameraPadHUD : MonoBehaviour
         _canvas.sortingOrder = 15;
 
         var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         gameObject.AddComponent<GraphicRaycaster>();
 
@@ -85,6 +83,7 @@ public class CameraPadHUD : MonoBehaviour
         AddButton(1, 1, Vector2.zero,        0f, 1f,   0f, hints ? "C" : null);   // sıfırla
         AddButton(3.25f, 1.5f, Vector2.zero, -1f, 0f, 0f, hints ? "Q" : null, "+");
         AddButton(3.25f, 0.5f, Vector2.zero,  1f, 0f, 0f, hints ? "E" : null, "-");
+        SafeArea.Apply(gameObject);
     }
 
     void Update()

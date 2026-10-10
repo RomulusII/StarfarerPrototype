@@ -50,6 +50,11 @@ public class UpgradeUI : MonoBehaviour
     // Seçili stat takibi
     private string _selectedStatKey  = null;
     private int    _selectedStatSlot = -1;
+
+    // Tıklanarak seçilen katalog satırı. Hover çıkışı bilgiyi silmez, buna
+    // döner: dokunmatikte parmak kalkınca "çıkış" geliyor ve tıklamanın
+    // gösterdiği bilgi aynı anda siliniyordu — yani telefonda hiç görünmüyordu.
+    private ComponentDefinition _selectedCatalogDef;
     private int    _currentSlotIndex = -1;
 
 
@@ -155,6 +160,7 @@ public class UpgradeUI : MonoBehaviour
         {
             _selectedStatKey  = null;
             _selectedStatSlot = -1;
+            _selectedCatalogDef = null;
             ClearBox(_rightNameText, _rightTypeText, _rightEnergyText, _rightCostText);
             if (_optionDescText != null) _optionDescText.text = "";
         }
@@ -208,7 +214,7 @@ public class UpgradeUI : MonoBehaviour
     public void ShowDetail(ComponentDefinition def)
     {
         if (def == null) return;
-        if (_optionDescText != null) _optionDescText.text = "";
+        if (_optionDescText != null) _optionDescText.text = ComponentDescription(def);
         FillBox(_rightNameText, _rightTypeText, _rightEnergyText, _rightCostText, def);
 
         bool canAfford = ResourceInventory.Instance != null &&
@@ -223,8 +229,30 @@ public class UpgradeUI : MonoBehaviour
     public void HideDetail()
     {
         if (!string.IsNullOrEmpty(_selectedStatKey)) return;
+        if (_selectedCatalogDef != null) { ShowDetail(_selectedCatalogDef); return; }
         ClearBox(_rightNameText, _rightTypeText, _rightEnergyText, _rightCostText);
         if (_optionDescText != null) _optionDescText.text = "";
+    }
+
+    /// <summary>Katalog satırına tıklama — bilgi hover bitince de ekranda kalır.</summary>
+    public void SelectCatalog(ComponentDefinition def)
+    {
+        if (def == null) return;
+        _selectedStatKey    = null;
+        _selectedStatSlot   = -1;
+        _selectedCatalogDef = def;
+        ShowDetail(def);
+    }
+
+    /// <summary>
+    /// Komponentin ne işe yaradığı. Metin tablosunda <c>&lt;ad anahtarı&gt;.desc</c>;
+    /// turret uzmanlaşmaları taban tipin açıklamasını kullanır (uzmanlaşma
+    /// kurulu turretin kendi panelinde seçiliyor, katalogda yalnızca taban var).
+    /// </summary>
+    static string ComponentDescription(ComponentDefinition def)
+    {
+        string key = def.componentName + ".desc";
+        return Loc.Has(key) ? Loc.T(key) : "";
     }
 
     /// <summary>Stat etiketine tıklandığında çağrılır (toggle davranışı).</summary>
@@ -237,6 +265,7 @@ public class UpgradeUI : MonoBehaviour
         }
         _selectedStatKey  = statKey;
         _selectedStatSlot = slotIndex;
+        _selectedCatalogDef = null;
         ShowStatDescriptionInternal(statKey);
         UpdateSlotInfoStats();
         UpdateCostDisplay(_currentSlotIndex);
@@ -246,6 +275,7 @@ public class UpgradeUI : MonoBehaviour
     {
         _selectedStatKey  = null;
         _selectedStatSlot = -1;
+        _selectedCatalogDef = null;
         ClearBox(_rightNameText, _rightTypeText, _rightEnergyText, _rightCostText);
         if (_optionDescText != null) _optionDescText.text = "";
         UpdateSlotInfoStats();
@@ -272,7 +302,17 @@ public class UpgradeUI : MonoBehaviour
     {
         if (_loadout == null) return;
         if (_loadout.InstallComponent(def, slotIndex))
+        {
+            // Kurulan şeyin katalog bilgisi artık geçersiz: slot dolu, panel
+            // kurulu komponentin statlarını gösterecek.
+            if (_selectedCatalogDef != null)
+            {
+                _selectedCatalogDef = null;
+                ClearBox(_rightNameText, _rightTypeText, _rightEnergyText, _rightCostText);
+                if (_optionDescText != null) _optionDescText.text = "";
+            }
             OnSlotClicked(slotIndex);
+        }
     }
 
     void BuildEmptyContent(int slotIndex)
@@ -1291,9 +1331,7 @@ public class UpgradeUI : MonoBehaviour
         _canvas.sortingOrder = 20;
 
         var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         gameObject.AddComponent<GraphicRaycaster>();
 
@@ -1305,6 +1343,7 @@ public class UpgradeUI : MonoBehaviour
         BuildCloseButton();
         BuildMenuButton();
         BuildCameraToggle();
+        SafeArea.Apply(gameObject);
     }
 
     /// <summary>
@@ -2038,7 +2077,7 @@ public class ComponentRowHover : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     public void OnPointerEnter(PointerEventData _) => UpgradeUI.Instance?.ShowDetail(def);
     public void OnPointerExit(PointerEventData _)  => UpgradeUI.Instance?.HideDetail();
-    public void OnPointerClick(PointerEventData _) => UpgradeUI.Instance?.ShowDetail(def);
+    public void OnPointerClick(PointerEventData _) => UpgradeUI.Instance?.SelectCatalog(def);
 }
 
 /// <summary>Stat upgrade etiketine tıklanınca açıklama gösterir (toggle).</summary>

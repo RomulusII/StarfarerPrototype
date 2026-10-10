@@ -31,10 +31,7 @@ public class EnergyBar : MonoBehaviour
         canvas.sortingOrder = 10;
 
         var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         gameObject.AddComponent<GraphicRaycaster>();
 
@@ -62,6 +59,7 @@ public class EnergyBar : MonoBehaviour
         _warningText = MakeWarningLine();
 
         ApplyTexts();
+        SafeArea.Apply(gameObject);
     }
 
     void OnEnable()  => Loc.OnLanguageChanged += ApplyTexts;

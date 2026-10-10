@@ -60,7 +60,14 @@
         color: #3a4655;
       }
       /* Boyutlar bir tur %50 büyütüldü ve köşeden İÇERİ çekildi (12 → 28 px):
-         birçok telefonda ekranın en kenarındaki dokunuşlar kaçıyor. */
+         birçok telefonda ekranın en kenarındaki dokunuşlar kaçıyor.
+
+         SAĞDAN 22vw: upgrade ekranının bileşen listesi ekranın sağ %21.5'ini
+         kaplıyor (UpgradeUI.BuildListPanel, x 0.785–0.995) ve düğmeler köşede
+         dururken listenin son satırlarının üstüne biniyordu. Liste oranla
+         çapalı olduğu için uzaklık da oranla (vw) verilir. Dokunmatikte 24vw:
+         orada arayüz ayrıca güvenli alana çekiliyor (SafeArea), liste biraz
+         daha sola kayıyor. */
       #fs, #apk {
         position: fixed; bottom: 28px;
         height: 51px;
@@ -69,9 +76,9 @@
         background: rgba(20, 28, 40, .72); color: #cfe0f2;
         font-size: 26px; line-height: 51px; cursor: pointer;
       }
-      #fs  { right: 28px; width: 51px; }
+      #fs  { right: calc(22vw + 12px); width: 51px; }
       #apk {
-        right: 87px; padding: 0 15px;
+        right: calc(22vw + 71px); padding: 0 15px;
         font: 600 18px/51px system-ui, -apple-system, Segoe UI, sans-serif;
         letter-spacing: .08em; text-decoration: none;
       }
@@ -82,18 +89,20 @@
          Ulaşılamayan bir kaçış yolu, olmayanla aynı şey. */
       @media (pointer: coarse) {
         #fs, #apk { height: 69px; bottom: 36px; }
-        #fs  { right: 36px; width: 69px; font-size: 33px; line-height: 69px; }
-        #apk { right: 115px; line-height: 69px; font-size: 20px; }
+        #fs  { right: calc(24vw + 12px); width: 69px; font-size: 33px; line-height: 69px; }
+        #apk { right: calc(24vw + 91px); line-height: 69px; font-size: 20px; }
       }
 
       /* Çentikli telefonlarda (viewport-fit=cover) düğmeler ev çubuğunun ve
          yuvarlak köşenin altında kalmasın. */
       @supports (bottom: env(safe-area-inset-bottom)) {
         #fs, #apk { bottom: calc(28px + env(safe-area-inset-bottom)); }
-        #fs { right: calc(28px + env(safe-area-inset-right)); }
+        #fs  { right: calc(22vw + 12px + env(safe-area-inset-right)); }
+        #apk { right: calc(22vw + 71px + env(safe-area-inset-right)); }
         @media (pointer: coarse) {
           #fs, #apk { bottom: calc(36px + env(safe-area-inset-bottom)); }
-          #fs { right: calc(36px + env(safe-area-inset-right)); }
+          #fs  { right: calc(24vw + 12px + env(safe-area-inset-right)); }
+          #apk { right: calc(24vw + 91px + env(safe-area-inset-right)); }
         }
       }
 

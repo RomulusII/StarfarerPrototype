@@ -114,21 +114,22 @@ public class GameManager : MonoBehaviour
         canvas.sortingOrder = 20;
 
         var scaler = canvasGO.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
         canvasGO.AddComponent<GraphicRaycaster>();
 
-        string[] labels  = { "1x", "3x", "10x" };
-        var      buttons = new Button[labels.Length];
-        float    btnW    = 70f;
-        float    btnH    = 36f;
-        float    pad     = 6f;
-        float    startX  = -(labels.Length * (btnW + pad) - pad) * 0.5f;
+        // Soldan sağa: duraklat, 1x, 3x, 10x. 70×36'dan büyütüldü — telefonda
+        // parmakla isabet ettirilemiyordu. Duraklat en solda: hızlar arasında
+        // gezinen parmak ona yanlışlıkla basmasın.
+        string[] labels  = { "II", "1x", "3x", "10x" };
+        var      speeds  = new Button[labels.Length - 1];
+        Button   pause   = null;
+        const float btnW = 90f;
+        const float btnH = 56f;
+        const float pad  = 8f;
 
         for (int i = 0; i < labels.Length; i++)
         {
-            var btnGO  = new GameObject($"Speed_{labels[i]}");
+            var btnGO  = new GameObject(i == 0 ? "Pause" : $"Speed_{labels[i]}");
             btnGO.transform.SetParent(canvasGO.transform, false);
 
             var img = btnGO.AddComponent<Image>();
@@ -146,15 +147,24 @@ public class GameManager : MonoBehaviour
                 -10f - (labels.Length - 1 - i) * (btnW + pad),
                 10f);
 
-            MakeText(btnGO.transform, "Label", labels[i], 22, Color.white,
+            MakeText(btnGO.transform, "Label", labels[i], 30, Color.white,
                      Vector2.zero, Vector2.one);
 
-            int captured = i;
-            btn.onClick.AddListener(() => sc.SetSpeed(captured));
-            buttons[i] = btn;
+            if (i == 0)
+            {
+                btn.onClick.AddListener(sc.TogglePause);
+                pause = btn;
+            }
+            else
+            {
+                int captured = i - 1;
+                btn.onClick.AddListener(() => sc.SetSpeed(captured));
+                speeds[captured] = btn;
+            }
         }
 
-        sc.RegisterButtons(buttons);
+        sc.RegisterButtons(pause, speeds);
+        SafeArea.Apply(canvasGO);
     }
 
     /// <summary>Menüdeki seçime göre oyunu başlatır.</summary>
@@ -447,9 +457,7 @@ public class GameManager : MonoBehaviour
         canvas.sortingOrder = 100;
 
         var scaler = canvasGO.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         canvasGO.AddComponent<GraphicRaycaster>();
 

@@ -193,6 +193,24 @@ public class CameraController : MonoBehaviour
     public static float CihazOlcegi  { get; private set; } = 1f;
     public static float CihazKosegen { get; private set; }
 
+    /// <summary>
+    /// Ekran sınıfı: 0 = telefon (≤ 5.5"), 1 = tablet ve üstü (≥ 10.5").
+    /// Masaüstünde her zaman 1. Kadraj daraltmasıyla AYNI sınıflandırmayı
+    /// kullanır — arayüz ölçeği (<see cref="HudLayout.UiScale"/>) buradan okur;
+    /// ikisi ayrı eşik yazsaydı bir cihaz dünyada telefon, arayüzde tablet
+    /// sayılabilirdi.
+    /// </summary>
+    public static float DeviceSizeT
+    {
+        get
+        {
+            if (!Application.isMobilePlatform) return 1f;
+            float inches = ScreenDiagonalInches();
+            if (inches <= 0f) inches = UnknownInches;
+            return Mathf.InverseLerp(PhoneInches, TabletInches, inches);
+        }
+    }
+
     static float DeviceZoomFactor()
     {
         float inches = ScreenDiagonalInches();

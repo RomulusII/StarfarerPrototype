@@ -45,11 +45,10 @@ public class EnemyInfoHUD : MonoBehaviour
         _canvas.sortingOrder = 12;
 
         var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         BuildPanel();
+        SafeArea.Apply(gameObject);
         _canvas.enabled = false;
     }
 
@@ -57,7 +56,9 @@ public class EnemyInfoHUD : MonoBehaviour
     {
         // Aynı üç koşul PointerInput.Locked'ta zaten toplanmış; burada ayrıca
         // yazılsaydı biri eklendiğinde diğeri unutulurdu.
-        if (PointerInput.Locked)
+        // İstisna oyuncunun duraklatması: durmuş sahnede düşmanları incelemek
+        // tam da duraklatmanın işi — ateş kilitli, bilgi kutusu değil.
+        if (PointerInput.Locked && !SpeedController.UserPaused)
         {
             _canvas.enabled = false;
             return;

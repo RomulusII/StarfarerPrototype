@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// Üst şeridin ortak ölçüleri — üç ayrı canvas (EnergyBar, BoostHUD, UpgradeUI)
@@ -37,5 +38,44 @@ public static class HudLayout
         r.pivot            = Vector2.one;
         r.sizeDelta        = new Vector2(TopButtonWidth, TopButtonHeight);
         r.anchoredPosition = new Vector2(-EdgeInsetX, -EdgeInsetY);
+    }
+
+    // ── Arayüz ölçeği ─────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Telefonda arayüz bu kadar büyür (tablet ve masaüstünde 1).
+    ///
+    /// Canvas'lar ekran PİKSELİNE göre ölçekleniyor: 1080 piksellik bir telefon
+    /// ile 1080 piksellik bir monitör aynı arayüzü çizer, ama telefonda her şey
+    /// fiziksel olarak üç-dört kat küçüktür. Kadraj bunu zaten düzeltiyor
+    /// (<see cref="CameraController"/>, cihaz ölçeği); arayüz düzeltmiyordu.
+    /// Tarayıcıda sınıflandırma CSS genişliğinden gelir (dpi orada yalan söyler).
+    /// </summary>
+    const float PhoneUiScale = 1.2f;
+
+    static float s_uiScale = -1f;
+
+    /// <summary>Canvas'ların referans çözünürlüğünü bölen çarpan. 1 = PC.</summary>
+    public static float UiScale
+    {
+        get
+        {
+            if (s_uiScale < 0f)
+                s_uiScale = Mathf.Lerp(PhoneUiScale, 1f, CameraController.DeviceSizeT);
+            return s_uiScale;
+        }
+    }
+
+    /// <summary>
+    /// Bütün HUD canvas'larının ölçekleyicisi TEK yerden kurulur. Referans
+    /// çözünürlük ölçekle küçülür: aynı piksel ölçüleri daha büyük çizilir.
+    /// Ayrı ayrı yazılsaydı biri unutulur ve o canvas telefonda küçük kalırdı.
+    /// </summary>
+    public static void SetupScaler(CanvasScaler scaler)
+    {
+        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f) / UiScale;
+        scaler.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight  = 0.5f;
     }
 }

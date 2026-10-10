@@ -97,8 +97,7 @@ public class StartMenuUI : MonoBehaviour
         canvas.sortingOrder = 200;   // her şeyin üstünde
 
         var scaler = _canvasGO.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        HudLayout.SetupScaler(scaler);
         // Projedeki diğer sekiz canvas 0.5 kullanıyor; burada ayarlanmamıştı,
         // yani varsayılan 0'da (yalnızca GENİŞLİĞE göre) kalıyordu. Dar bir
         // ekranda menü, oyunun geri kalanındaki HUD'lardan daha çok küçülüyor
@@ -150,6 +149,9 @@ public class StartMenuUI : MonoBehaviour
         BuildVersionLabel();
 
         RefreshDifficultyButtons();
+
+        // Panelin kendisi ekranı kaplayan arka plan; içeriği güvenli alana alınır.
+        SafeArea.Apply(_panel);
     }
 
     /// <summary>

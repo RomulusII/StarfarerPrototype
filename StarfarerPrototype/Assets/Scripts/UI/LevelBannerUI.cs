@@ -89,9 +89,7 @@ public class LevelBannerUI : MonoBehaviour
         canvas.sortingOrder = 45;
 
         var scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         // GraphicRaycaster YOK: bant tıklamayı yutmamalı. Upgrade ekranı ve
         // slotlar bandın arkasında çalışmaya devam eder.

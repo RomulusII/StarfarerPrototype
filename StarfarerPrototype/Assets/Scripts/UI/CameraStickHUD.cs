@@ -70,9 +70,7 @@ public class CameraStickHUD : MonoBehaviour
         _canvas.sortingOrder = 14;   // boost şeridinin ve hız düğmelerinin altında
 
         var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        HudLayout.SetupScaler(scaler);
 
         gameObject.AddComponent<GraphicRaycaster>();
 
@@ -95,6 +93,7 @@ public class CameraStickHUD : MonoBehaviour
         var zs = strip.gameObject.AddComponent<Stick>();
         zs.vertical = true;
         zs.Build(Circle(), ColBase, ColKnob, Color.clear, new Vector2(0.5f, 0.5f));
+        SafeArea.Apply(gameObject);
     }
 
     void Update()
