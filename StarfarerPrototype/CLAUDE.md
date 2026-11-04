@@ -1478,7 +1478,16 @@ Tüm AI gemileri (`EnemyBot`, `FighterShip`, `CollectorShip`) `ShipMovement` üz
    gemi yavaşlar, kavis daralır, hedef erişilebilir olur. Bu olmadan ağır gemiler
    hedefin etrafında sonsuz çember çizer.
 7. **Komut Update'te, entegrasyon LateUpdate'te.** Aynı karede çift ilerleme olmaz.
-   Komut verilmeyen kare = süzülme (coast).
+   Komut verilmeyen kare = süzülme (coast). **Entegrasyon alt adımlarla yürür**
+   (`ShipMovement.MaxStep` = 0.02 sn): oyun hızı 10x'te kare süresi 0.17–0.33
+   sn'ye çıkıyor ve 3 birim/sn'lik toplayıcı tek karede 0.5–1.0 birim atlayıp
+   0.3 birimlik varış eşiğinin üstünden geçiyor, geri dönüyor, yine aşıyordu
+   (10x'te toplayıcıların sağa sola gidip gelip hiç toplamaması). Kare eşit
+   parçalara bölünür; tek karelik komut her parçada aynen uygulanır, yalnızca
+   `MoveToward` hedefe göre her parçada YENİDEN çözülür (gaz/fren kararı konuma
+   bağlı). 1x'te 60 fps tek adımdır, davranış birebir aynı kalır. MaxStep bir
+   denge kolu değil sayısal kararlılık payıdır: en hızlı gemi (Avcı ~5 birim/sn)
+   0.02 sn'de 0.1 birim gider, en küçük eşiğin içinde kalır.
 8. **Nişan alırken net, diğer zamanlarda kaçamak — ve kaçamak DETERMİNİSTİK.**
    Ateş menzilindeyken gemi burnunu hedefe net çevirir. Diğer tüm anlarda burun
    sabit bir desende salınır (`evasive: true`). Desen rastgele değil:
@@ -1968,6 +1977,16 @@ Lv50'de 15.4 sn'ye çıkıyor — PD zırha en duyarlı turret, çünkü çok sa
 atış yapıyor ve zırh eşiği tam olarak bunu cezalandırıyor. Hasar statı Sv3 ile
 Lv50'de 2.4 sn. Yani PD geç oyunda yatırım İSTER; bu bir kusur değil, zırh
 eşiğinin PD üzerindeki doğal sonucu.
+
+**Ana silahın mermisi de yolu süpürür** (`Bullet.Update`, `TurretBullet.Sweep`
+ile aynı desen). Yalnızca trigger'a güveniyordu; oyun hızı 10x'te kare 0.33 sn'ye
+çıkınca 6 birim/sn'lik mermi karede 2 birim atlıyor ve 0.2 yarıçaplı gövdenin
+içinden değmeden geçebiliyordu. Işın `adım + yarı boy` kadar atılır, isabet
+efekti çarpma NOKTASINDA oynar; trigger merminin üstüne gelen hedefler için
+yerinde kalır, `_spent` bayrağı ikisinin aynı karede iki kez hasar yazmasını
+önler. Oyundaki üç mermi yolundan (ana silah, turret, düşman) ikisi artık
+süpürüyor; `EnemyBullet` hâlâ yalnızca trigger — düşman mermileri yavaş ve ana
+gemi büyük, henüz gözlenen bir kaçak yok.
 
 **Vurulabilir mermiler.** Bomba oyundaki tek vurulabilir mermi tipi (HP 1,
 `ITurretTarget` uygular, `TurretBullet` ayrıca kontrol eder):

@@ -45,11 +45,21 @@ public class Bullet : MonoBehaviour
     float _bornAt;
     bool  _started;
 
+    // Aynı karede hem trigger hem süpürme vurursa mermi iki kez hasar yazmasın.
+    bool  _spent;
+
+    /// <summary>Collider'ın yarı boyu (yerel yukarı) — süpürme bu kadar uzatılır.</summary>
+    const float HalfLength = 0.15f;
+
+    // Süpürme sonuçları paylaşılan tamponda; her mermi her karede dizi
+    // ayırsaydı hızlı ateşte GC yükü olurdu (TurretBullet ile aynı desen).
+    static readonly System.Collections.Generic.List<RaycastHit2D> _sweep = new();
+
     void Awake()
     {
         BoxCollider2D col = gameObject.AddComponent<BoxCollider2D>();
         col.isTrigger = true;
-        col.size = new Vector2(0.1f, 0.3f);
+        col.size = new Vector2(0.1f, HalfLength * 2f);
 
         Rigidbody2D rb = gameObject.AddComponent<Rigidbody2D>();
         rb.bodyType    = RigidbodyType2D.Kinematic;
@@ -71,43 +81,75 @@ public class Bullet : MonoBehaviour
 
     void Update()
     {
-        transform.Translate(Vector3.up * speed * Time.deltaTime, Space.Self);
+        if (UpgradeUI.IsPaused) return;
+        if (_spent) return;
+
+        float step = speed * Time.deltaTime;
+
+        // Yol SÜPÜRÜLEREK gidilir (TurretBullet.Sweep ile aynı gerekçe). Mermi
+        // Update'te ilerliyor, trigger tespiti ise fizik adımında; oyun hızı
+        // 10x'teyken kare 0.33 sn'ye çıkıyor ve 6 birim/sn'lik mermi karede
+        // 2 birim atlıyordu — 0.2 yarıçaplı bir gövdenin içinden hiç
+        // değmeden geçebiliyordu. Işın yolun tamamını görür; OnTriggerEnter2D
+        // merminin ÜSTÜNE gelen hedefler için yerinde kalır.
+        if (step > 0f)
+        {
+            Vector2 dir   = transform.up;
+            int     count = Physics2D.Raycast(transform.position, dir,
+                                              ContactFilter2D.noFilter, _sweep, step + HalfLength);
+            if (count > 0)
+            {
+                _sweep.Sort((a, b) => a.distance.CompareTo(b.distance));
+                for (int i = 0; i < _sweep.Count; i++)
+                    if (TryHit(_sweep[i].collider, _sweep[i].point)) return;
+            }
+        }
+
+        transform.Translate(Vector3.up * step, Space.Self);
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    void OnTriggerEnter2D(Collider2D other) => TryHit(other, transform.position);
+
+    /// <summary>
+    /// Bu collider'a vurulabiliyorsa hasarı uygular, efekti çarpma NOKTASINDA
+    /// oynatır ve mermiyi yok eder. Hem süpürme hem trigger buradan geçer.
+    /// </summary>
+    bool TryHit(Collider2D other, Vector2 hitPos)
     {
+        if (other == null || _spent) return false;
+
         // Yüzey hasardan ÖNCE okunur: bu vuruş kalkanı düşürecekse bile
         // çarpmanın kendisi kalkana olmuştur.
         var surface = DamageUtil.SurfaceOf(other);
 
         bool hit;
         using (DamageSource.From(stats)) hit = DamageUtil.TryDamage(other, damage, weaponType);
+        if (!hit) return false;
 
-        if (hit)
-        {
-            if (stats != null) stats.shotsHit++;
-            bool lethal = other.GetComponent<HealthBar>()?.currentHealth <= 0f;
+        _spent = true;
+        if (stats != null) stats.shotsHit++;
+        bool lethal = other.GetComponent<HealthBar>()?.currentHealth <= 0f;
 
-            // İsabet oranının payı. Payda shot_fired'dır: ıskalayan mermi ömrü
-            // dolunca sessizce yok olur, yani "ateşlendi ama isabet yok" farkı
-            // ıskalamayı verir. Işınlar bu sayıma GİRMEZ — ıskalamazlar.
-            BalanceLog.Event("shot_hit")
-                      .Str("kaynak", "ana")
-                      .Str("silah",  weaponType.ToString())
-                      .Str("boost",  boostAtFire.ToString())
-                      .Str("yuzey",  surface.ToString())
-                      .Str("hedef",  DamageUtil.TypeNameOf(other))
-                      .Num("hasar",  damage)
-                      .Num("zoom",   zoomAtFire)
-                      .Bool("oldurdu", lethal)
-                      .End();
+        // İsabet oranının payı. Payda shot_fired'dır: ıskalayan mermi ömrü
+        // dolunca sessizce yok olur, yani "ateşlendi ama isabet yok" farkı
+        // ıskalamayı verir. Işınlar bu sayıma GİRMEZ — ıskalamazlar.
+        BalanceLog.Event("shot_hit")
+                  .Str("kaynak", "ana")
+                  .Str("silah",  weaponType.ToString())
+                  .Str("boost",  boostAtFire.ToString())
+                  .Str("yuzey",  surface.ToString())
+                  .Str("hedef",  DamageUtil.TypeNameOf(other))
+                  .Num("hasar",  damage)
+                  .Num("zoom",   zoomAtFire)
+                  .Bool("oldurdu", lethal)
+                  .End();
 
-            HitEffect.SpawnImpact(transform.position, transform.up, other.transform.position,
-                                  surface, damage, lethal);
-            if (surface == ImpactSurface.Shield)
-                DamageUtil.ShieldFlash(other, transform.position);
-            Destroy(gameObject);
-        }
+        HitEffect.SpawnImpact(hitPos, transform.up, other.transform.position,
+                              surface, damage, lethal);
+        if (surface == ImpactSurface.Shield)
+            DamageUtil.ShieldFlash(other, hitPos);
+        Destroy(gameObject);
+        return true;
     }
 
     // ── Kayıt ─────────────────────────────────────────────────────────────────

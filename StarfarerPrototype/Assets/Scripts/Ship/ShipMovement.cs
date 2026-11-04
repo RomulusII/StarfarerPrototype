@@ -17,8 +17,15 @@ using UnityEngine;
 ///  5. Burun istenen yönden saptıkça gaz kesilir (90°+ sapmada tamamen). Gemi
 ///     önce yavaşlar, döner, sonra yeniden ivmelenir.
 ///  6. MoveToward fren mesafesini v²/(2a) ile hesaplar, retro itkiyle yavaşlar.
-///  7. Komutlar Update'te verilir, entegrasyon LateUpdate'te tek sefer yapılır —
-///     aynı karede çift ilerleme olmaz. Komut verilmezse gemi süzülür (coast).
+///  7. Komutlar Update'te verilir, entegrasyon LateUpdate'te yapılır — aynı
+///     karede çift ilerleme olmaz. Komut verilmezse gemi süzülür (coast).
+///     Entegrasyon ALT ADIMLARLA yürür (MaxStep): oyun hızı 10x'teyken kare
+///     süresi 0.17–0.33 sn'ye çıkıyor ve 3 birim/sn giden bir toplayıcı tek
+///     karede 0.5–1.0 birim atlıyordu — 0.3 birimlik varış eşiğinin üstünden
+///     geçip geri dönüyor, sonra yine aşıyordu (10x'te toplayıcıların sağa
+///     sola gidip gelmesi). Kare bölünür ve MoveToward'ın gaz/fren kararı her
+///     alt adımda geminin O ANKİ konumuyla yeniden verilir; 1x'te 60 fps tek
+///     adımdır, davranış birebir aynıdır.
 ///  8. Nişan almadığı anlarda gemi kaçamak manevra yapar: burun DETERMİNİSTİK bir
 ///     desende salınır (evasive: true) — iki sinüsün toplamı, wanderPeriod'da
 ///     tekrarlar. Rastgele değil; oyuncu deseni öğrenip lead verebilir.
@@ -75,6 +82,11 @@ public class ShipMovement : MonoBehaviour
     const float ReverseAssistMin = 70f;  // bu sapmanın altında retro yok — kavis hız kaybettirmez
     const float ReverseAssistMax = 160f; // bu sapmada tam retro — gemi durup döner
     const float ArrivalDeadZone  = 0.02f; // MoveToward'ın durma toleransı (birim)
+    // En uzun entegrasyon adımı (sn). 60 fps'te 1x tek adım; 10x'te kare
+    // 8–17 parçaya bölünür. Sayı bir denge kolu değil, sayısal kararlılık payı:
+    // 0.02 sn'de en hızlı gemi (Avcı ~5 birim/sn) 0.1 birim gider, yani en
+    // küçük varış eşiğinin (0.3) içinde kalır.
+    const float MaxStep = 1f / 50f;
     // Salınım deseni: iki sinüsün toplamı. Tek sinüs ilk bakışta çözülür; ikinci
     // harmonik deseni okunması zor ama öğrenilebilir kılar. 2.5 katsayısı deseni
     // iki temel periyotta tekrarlatır — oyuncunun ezberleyebileceği bir imza.
@@ -144,6 +156,12 @@ public class ShipMovement : MonoBehaviour
     bool    _hasCommand;
     bool    _evasive;
 
+    // MoveToward hedefi HEDEF olarak da saklanır (yalnızca çözülmüş başlık/gaz
+    // değil): alt adımlarda karar geminin yeni konumuyla yeniden verilir.
+    bool    _hasMoveTarget;
+    Vector2 _moveTarget;
+    bool    _moveEvasive;
+
     // Kaçamak manevra: deterministik salınım. Faz spawn'da bir kez rastgelelenir
     // (gemiler senkron uçmasın), sonrası tamamen tekrarlanabilir.
     float _wanderCurrent;
@@ -173,6 +191,15 @@ public class ShipMovement : MonoBehaviour
 
     /// <summary>Hedefe döner, hızlanır; fren mesafesine girince retro ile yavaşlar.</summary>
     public void MoveToward(Vector2 target, bool evasive = false)
+    {
+        ResolveMoveToward(target, evasive);
+        _hasMoveTarget = true;
+        _moveTarget    = target;
+        _moveEvasive   = evasive;
+    }
+
+    /// <summary>Hedefe göre bu anın komutunu üretir; alt adımlarda yeniden çağrılır.</summary>
+    void ResolveMoveToward(Vector2 target, bool evasive)
     {
         Vector2 toTarget = target - (Vector2)transform.position;
         float   dist     = toTarget.magnitude;
@@ -269,11 +296,14 @@ public class ShipMovement : MonoBehaviour
 
     void Command(float heading, float throttle, CmdMode mode, bool evasive = false)
     {
-        _cmdHeading  = heading;
-        _cmdThrottle = throttle;
-        _mode        = mode;
-        _hasCommand  = true;
-        _evasive     = evasive;
+        _cmdHeading    = heading;
+        _cmdThrottle   = throttle;
+        _mode          = mode;
+        _hasCommand    = true;
+        _evasive       = evasive;
+        // Başka bir komut MoveToward'ın hedefini geçersiz kılar. MoveToward'ın
+        // kendisi de buradan geçer ve bayrağı ARDINDAN kaldırır.
+        _hasMoveTarget = false;
     }
 
     // ── Entegrasyon ───────────────────────────────────────────────────────────
@@ -288,12 +318,36 @@ public class ShipMovement : MonoBehaviour
 
         float maxSpeed = MaxSpeed;
 
-        if (omniThrust)
+        // KURAL 7 — Alt adımlar. Kare MaxStep'ten uzunsa eşit parçalara bölünür.
+        // Tek karelik komut (başlık + gaz) her parçada aynen uygulanır; yalnızca
+        // MoveToward hedefe göre yeniden çözülür, çünkü onun kararı konuma bağlı.
+        int   steps = Mathf.Max(1, Mathf.CeilToInt(dt / MaxStep));
+        float sub   = dt / steps;
+
+        for (int i = 0; i < steps; i++)
         {
-            IntegrateOmni(dt, maxSpeed);
-            return;
+            if (i > 0 && _hasMoveTarget)
+            {
+                Vector2 target  = _moveTarget;
+                bool    evasive = _moveEvasive;
+                ResolveMoveToward(target, evasive);
+                _hasMoveTarget = true;   // Command bayrağı düşürdü, hedef hâlâ geçerli
+            }
+
+            if (omniThrust) IntegrateOmni(sub, maxSpeed);
+            else            IntegrateRocket(sub, maxSpeed);
         }
 
+        // Komut verilmeyen kare = süzülme
+        _hasCommand    = false;
+        _hasAim        = false;
+        _hasMoveTarget = false;
+        _mode          = CmdMode.Coast;
+        _evasive       = false;
+    }
+
+    void IntegrateRocket(float dt, float maxSpeed)
+    {
         // KURAL 8 — Kaçamak manevra sapması sürekli işler; sadece nişan almayan
         // komutlarda burna uygulanır. Böylece nişandan çıkınca sapma tazedir.
         UpdateWander(dt);
@@ -370,11 +424,6 @@ public class ShipMovement : MonoBehaviour
 
         transform.position += (Vector3)(_velocity * dt);
         transform.rotation  = Quaternion.Euler(0f, 0f, _facingAngle);
-
-        // Komut verilmeyen kare = süzülme
-        _hasCommand = false;
-        _mode       = CmdMode.Coast;
-        _evasive    = false;
     }
 
     /// <summary>
@@ -443,11 +492,6 @@ public class ShipMovement : MonoBehaviour
 
         transform.position += (Vector3)(_velocity * dt);
         transform.rotation  = Quaternion.Euler(0f, 0f, _facingAngle);
-
-        _hasCommand = false;
-        _hasAim     = false;
-        _mode       = CmdMode.Coast;
-        _evasive    = false;
     }
 
     /// <summary>0° sapmada tam gaz, 90° ve üstünde gaz kesik.</summary>
