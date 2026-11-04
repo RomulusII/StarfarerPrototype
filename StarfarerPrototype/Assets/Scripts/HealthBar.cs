@@ -16,7 +16,12 @@ public class HealthBar : MonoBehaviour
     public float barWidth      = 2f;
     public float barOffsetY    = 0.7f; // ship center'ından yukarıya mesafe
 
-    const float BarHeight = 0.12f;
+    /// <summary>
+    /// Bar kalınlığı. Varsayılan gemi ölçeğinde; toplayıcı gibi minik bir
+    /// gövdede (boyu ~0.12) 0.12'lik bar gövdenin kendisi kadar kalın okunur.
+    /// </summary>
+    public float barHeight     = 0.12f;
+
     const float BarGap    = 0.04f;
 
     Transform _shieldBg;
@@ -114,13 +119,13 @@ public class HealthBar : MonoBehaviour
 
         float leftX   = -barWidth * 0.5f;
         float healthY = barOffsetY;
-        float shieldY = barOffsetY + BarHeight + BarGap;
+        float shieldY = barOffsetY + barHeight + BarGap;
         float z       = -0.1f;
 
-        PlaceBar(_healthBg,   leftX, healthY, z, barWidth,               BarHeight);
-        PlaceBar(_healthFill, leftX, healthY, z, barWidth * healthRatio, BarHeight);
-        PlaceBar(_shieldBg,   leftX, shieldY, z, barWidth,               BarHeight);
-        PlaceBar(_shieldFill, leftX, shieldY, z, barWidth * shieldRatio, BarHeight);
+        PlaceBar(_healthBg,   leftX, healthY, z, barWidth,               barHeight);
+        PlaceBar(_healthFill, leftX, healthY, z, barWidth * healthRatio, barHeight);
+        PlaceBar(_shieldBg,   leftX, shieldY, z, barWidth,               barHeight);
+        PlaceBar(_shieldFill, leftX, shieldY, z, barWidth * shieldRatio, barHeight);
     }
 
     void PlaceBar(Transform t, float x, float y, float z, float w, float h)

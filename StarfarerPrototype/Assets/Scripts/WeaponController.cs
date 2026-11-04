@@ -190,6 +190,7 @@ public class WeaponController : MonoBehaviour
             // Sabit 22 birim kadrajın yarısına bile ulaşmıyordu (bkz. ViewBounds)
             beam.maxRange        = ViewBounds.MaxShotRange;
             beam.stats           = Stats;   // ışın atış saymaz — ıskalamaz
+            beam.damageLevel     = _loadout != null ? _loadout.GetWeaponStatLevel(WeaponType.Laser, "damage") : 0;
             beam.Init();
             _activeLaserBeam = beam;
         }

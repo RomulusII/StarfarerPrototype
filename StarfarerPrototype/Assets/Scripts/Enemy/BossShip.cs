@@ -108,11 +108,10 @@ public class BossShip : MonoBehaviour, ITurretTarget
 
     void BuildBody()
     {
-        // Collider
+        // Collider — yedek kutu. Gövde sprite'ı kurulunca onun siluetiyle
+        // değiştirilir (bkz. FitColliderToBody).
         var col    = gameObject.AddComponent<BoxCollider2D>();
         col.size   = new Vector2(data.bodyWidth / 100f, data.bodyHeight / 100f);
-        // Skin varsa hitbox sprite siluetinden türer; yoksa yukarıdaki kutu kalır
-        SkinLibrary.TryApplyCollider(gameObject, SkinId.ForBoss(data.name));
 
         // HP barı
         _healthBar               = gameObject.AddComponent<HealthBar>();
@@ -144,6 +143,45 @@ public class BossShip : MonoBehaviour, ITurretTarget
         // büyür (200 + bölüm×6). En-boy oranı her bölümde tam 2:1 olduğu için
         // bu ölçekleme UNIFORM kalır.
         SkinLibrary.FitToSize(body.transform, sr.sprite, data.bodyWidth, data.bodyHeight);
+
+        FitColliderToBody(col, sr.sprite, body.transform.localScale);
+    }
+
+    /// <summary>
+    /// Hitbox GÖRÜNEN gövdeye eşittir: sprite'ın fizik şekli (siluet),
+    /// gövdeye uygulanan aynı ölçekle. Eskiden hitbox gövdenin sınırlayıcı
+    /// kutusuydu (bodyWidth × bodyHeight) ve paylaşılan gövde sprite'ı o
+    /// tuvalin yalnızca %88 × %64'ünü dolduruyor — kanat uçlarının ve gövdenin
+    /// üstü/altındaki boşluk da vuruluyordu. Ölçülen (bölüm 1): kutu 2.06 × 1.03,
+    /// siluet 2.04 × 0.70 (iki parça).
+    ///
+    /// Collider kökte kalır (hasar, alan taraması, bilgi kutusu onu kökte
+    /// arıyor); şekil gövde çocuğunun ölçeğiyle köke taşınır. Sprite'ın fizik
+    /// şekli yoksa (prosedürel yedek dikdörtgen) kutu zaten görselin aynısı.
+    /// </summary>
+    void FitColliderToBody(BoxCollider2D box, Sprite sprite, Vector3 scale)
+    {
+        if (sprite == null) return;
+        int shapes = sprite.GetPhysicsShapeCount();
+        if (shapes == 0) return;
+
+        var poly = gameObject.AddComponent<PolygonCollider2D>();
+        poly.isTrigger = box.isTrigger;
+        poly.pathCount = shapes;
+        var pts = new System.Collections.Generic.List<Vector2>();
+        for (int i = 0; i < shapes; i++)
+        {
+            pts.Clear();
+            sprite.GetPhysicsShape(i, pts);
+            for (int k = 0; k < pts.Count; k++)
+                pts[k] = new Vector2(pts[k].x * scale.x, pts[k].y * scale.y);
+            poly.SetPath(i, pts.ToArray());
+        }
+        // Önce kapat (Destroy kare sonunu bekler, o arada iki collider vurulmasın),
+        // sonra yok et: kapalı kutu kalsaydı GetComponent<Collider2D>() onu
+        // döndürür ve boyutu sıfır okunurdu (nişangâh, TargetMarker.SizeOf).
+        box.enabled = false;
+        Destroy(box);
     }
 
     void BuildHardpoints()

@@ -26,6 +26,13 @@ public class LaserBeam : MonoBehaviour
     public bool       continuous      = false; // true → süre sınırı yok, dışarıdan kapatılır
     public bool       hitsPlayer      = false; // true → düşman lazeri, player'a hasar verir
 
+    /// <summary>
+    /// Silahın HASAR stat seviyesi (0–10). Oyuncu ışınının rengi ondan gelir:
+    /// ışık tayfını izleyerek kırmızı → sarı → yeşil → mavi → mor
+    /// (bkz. <see cref="SpectrumColor"/>). Düşman ışını bunu kullanmaz.
+    /// </summary>
+    public int        damageLevel     = 0;
+
     /// <summary>Hasarın yazılacağı sayaç (turret ya da ana silah). Düşman lazerinde null.</summary>
     public ComponentStats stats;
 
@@ -36,6 +43,8 @@ public class LaserBeam : MonoBehaviour
     CollectorShip _targetCollector;
     Vector3      _endPoint;
     LineRenderer _line;
+    LineRenderer _halo;
+    float        _haloSeed;
     Vector2      _hitNormal;
     float        _sparkTimer;
 
@@ -191,7 +200,70 @@ public class LaserBeam : MonoBehaviour
         _line.receiveShadows    = false;
         _line.sortingOrder      = 5;
         _line.material          = new Material(Shader.Find("Sprites/Default"));
+
+        // Hale: ışının etrafında titreşen geniş, çok silik bir şerit. Ayrı
+        // nesne — tek bir LineRenderer iki genişlik çizemez.
+        var hgo = new GameObject("LaserHalo");
+        hgo.transform.SetParent(transform, false);
+        _halo = hgo.AddComponent<LineRenderer>();
+        _halo.positionCount     = 2;
+        _halo.useWorldSpace     = true;
+        _halo.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        _halo.receiveShadows    = false;
+        _halo.sortingOrder      = 4;           // çekirdeğin altında
+        _halo.textureMode       = LineTextureMode.Stretch;
+        _halo.material          = new Material(Shader.Find("Sprites/Default"))
+                                  { mainTexture = HaloTexture() };
+        _haloSeed = Random.Range(0f, 100f);
+
         UpdateVisual();
+    }
+
+    // ── Renk ──────────────────────────────────────────────────────────────────
+
+    /// <summary>Tayfın son noktası (renk tonu): 0 kırmızı … 0.78 mor.</summary>
+    const float SpectrumEndHue = 0.78f;
+
+    /// <summary>
+    /// Hasar seviyesinin ışık tayfındaki rengi. Ton doğrusal ilerler:
+    /// Sv0 kırmızı, ~Sv2 sarı, ~Sv4 yeşil, ~Sv8.5 mavi, Sv10 mor. Tam doygun
+    /// değil (0.85): katıksız renkler koyu zeminde ışık değil boya gibi okunuyor.
+    /// </summary>
+    public static Color SpectrumColor(int level)
+    {
+        float t = Mathf.Clamp01(level / (float)ShipComponentBase.MaxStatLevel);
+        return Color.HSVToRGB(t * SpectrumEndHue, 0.85f, 1f);
+    }
+
+    Color BeamColor => hitsPlayer
+        ? new Color(1f, 0.35f, 0.1f)          // düşman lazeri: turuncu-kırmızı
+        : SpectrumColor(damageLevel);
+
+    // Hale ölçüleri — çekirdek 0.05 → 0.02
+    const float HaloStartWidth = 0.22f;
+    const float HaloEndWidth   = 0.10f;
+    const float HaloAlpha      = 0.14f;
+    const float HaloFlickerHz  = 9f;
+
+    static Texture2D s_haloTex;
+
+    /// <summary>
+    /// Enine yumuşak kenarlı doku (v ekseni şeridin genişliği): ortada en
+    /// parlak, kenarlarda sıfır. Düz renk sert kenarlı bir boru gibi okunurdu.
+    /// </summary>
+    static Texture2D HaloTexture()
+    {
+        if (s_haloTex != null) return s_haloTex;
+        const int H = 32;
+        s_haloTex = new Texture2D(2, H) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        for (int y = 0; y < H; y++)
+        {
+            float v = Mathf.Abs(y / (H - 1f) * 2f - 1f);     // 0 ortada, 1 kenarda
+            float a = Mathf.Pow(1f - v, 2f);
+            for (int x = 0; x < 2; x++) s_haloTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+        }
+        s_haloTex.Apply();
+        return s_haloTex;
     }
 
     void UpdateVisual()
@@ -202,12 +274,24 @@ public class LaserBeam : MonoBehaviour
 
         // Burst modda fade out; sürekli modda tam parlak
         float alpha = continuous ? 1f : Mathf.Clamp01(_remaining / Mathf.Max(burnDuration, 0.001f));
-        Color beamColor = hitsPlayer
-            ? new Color(1f, 0.35f, 0.1f)   // düşman lazeri: turuncu-kırmızı
-            : new Color(0.3f, 0.9f, 1f);    // oyuncu/turret lazeri: cyan
+        Color beamColor = BeamColor;
 
         _line.startColor = new Color(beamColor.r, beamColor.g, beamColor.b, alpha);
         _line.endColor   = new Color(beamColor.r, beamColor.g, beamColor.b, alpha * 0.3f);
+
+        if (_halo == null) return;
+        _halo.SetPosition(0, transform.position);
+        _halo.SetPosition(1, _endPoint);
+        // Titreşim: genişlik ve parlaklık aynı gürültüyle oynar. Perlin —
+        // rastgele sıçrama değil, akıcı bir kıpırtı. Gerçek zamanla (duraklatma
+        // dışında) — oyun hızı 10x'te titreme cızırtıya dönmesin.
+        float n   = Mathf.PerlinNoise(_haloSeed, Time.unscaledTime * HaloFlickerHz);
+        float w   = 0.75f + 0.5f * n;
+        float ha  = HaloAlpha * alpha * (0.6f + 0.8f * n);
+        _halo.startWidth = HaloStartWidth * w;
+        _halo.endWidth   = HaloEndWidth   * w;
+        _halo.startColor = new Color(beamColor.r, beamColor.g, beamColor.b, ha);
+        _halo.endColor   = new Color(beamColor.r, beamColor.g, beamColor.b, ha * 0.4f);
     }
 
     void UpdateSparks()
@@ -221,9 +305,10 @@ public class LaserBeam : MonoBehaviour
         if (_sparkTimer > 0f) return;
         _sparkTimer = 0.06f; // saniyede ~17 emit → 17-34 parçacık
 
+        // Kıvılcım ışının renginde, biraz beyaza çekilmiş — sıcak çarpma noktası
         Color sparkColor = hitsPlayer
             ? new Color(1f,  0.45f, 0.1f)  // düşman lazeri: turuncu
-            : new Color(0.4f, 1f,  1f);     // oyuncu/turret lazeri: cyan
+            : Color.Lerp(BeamColor, Color.white, 0.25f);
 
         HitEffect.SpawnLaserSparks(_endPoint, transform.up, _hitNormal, sparkColor);
     }
@@ -232,6 +317,8 @@ public class LaserBeam : MonoBehaviour
     {
         if (_line != null && _line.material != null)
             Destroy(_line.material);
+        if (_halo != null && _halo.material != null)
+            Destroy(_halo.material);
     }
 
     // ── Kayıt ─────────────────────────────────────────────────────────────────
@@ -269,7 +356,12 @@ public class LaserBeam : MonoBehaviour
         beam.maxRange        = s.maxRange;
         // Sahibi ebeveyn zincirinden bulunur — ayrı bir kayıt alanı gerekmez
         if (!s.hitsPlayer)
-            beam.stats = parent != null ? parent.GetComponentInParent<ShipComponentBase>()?.Stats : null;
+        {
+            var owner = parent != null ? parent.GetComponentInParent<ShipComponentBase>() : null;
+            beam.stats       = owner?.Stats;
+            // Renk sahibin hasar seviyesinden yeniden türer — ayrı kayıt alanı gerekmez
+            beam.damageLevel = owner != null ? owner.GetStatLevel("damage") : 0;
+        }
         beam.Init();
         beam._remaining      = s.remaining;   // Init tam süreyle başlatır
         return beam;

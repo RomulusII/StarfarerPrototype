@@ -12,9 +12,10 @@
 // yani tam 2:1. Bu yüzden tek bir 2:1 tuval bütün bosslara UNIFORM ölçekle
 // oturuyor (FitToSize).
 //
-// Hitbox DEĞİŞMEZ: BossShip collider'ı "boss.<ad>" anahtarıyla arıyor, o da
-// kayıtlı değil — veri kaynaklı kutu yerinde kalıyor. Görsel geldi diye
-// vurma zorluğu kaymasın.
+// Hitbox gövde SİLUETİDİR: BossShip collider'ı bu sprite'ın fizik şeklinden,
+// gövdeyle aynı ölçekte kurar (BossShip.FitColliderToBody). Eskiden veri
+// kaynaklı kutuydu ve görünen gövdenin çok dışında da vuruluyordu. Bu
+// dosyada şekli değiştirmek hitbox'ı da değiştirir.
 
 const { mirrorY } = require("./raster");
 

@@ -26,7 +26,8 @@ using UnityEngine;
 /// </summary>
 public class CollectorShip : MonoBehaviour
 {
-    enum Phase { Idle, GoToDebris, Collecting, Returning }
+    // Sıra kayda (int) yazılır — yeni değer SONA eklenir.
+    enum Phase { Idle, GoToDebris, Collecting, Returning, Repairing }
 
     public float maxHP       = 50f;
     public float currentHP   = 50f;
@@ -83,11 +84,26 @@ public class CollectorShip : MonoBehaviour
 
     public bool IsAlarmed => _alarmTimer > 0f;
 
+    // ── Tamir ─────────────────────────────────────────────────────────────────
+    const float RepairRange      = 1.5f;   // hangara bu kadar yakınken tamir olur
+    const float RepairPerSecond  = 0.10f;  // maks. HP'nin oranı — sıfırdan 10 sn
+    const float WoundedThreshold = 0.5f;   // bunun altında işi bırakıp hangara döner
+
+    HealthBar _healthBar;
+
+    bool IsWounded => currentHP < maxHP * WoundedThreshold;
+
     void Awake()
     {
         _hoverPhase  = Random.Range(0f, Mathf.PI * 2f);
         _cargo       = new float[TypeCount];
         BuildVisual();
+
+        // HP tamken görünmez (HealthBar'ın kendi kuralı); minik gövde için ince
+        _healthBar            = gameObject.AddComponent<HealthBar>();
+        _healthBar.barWidth   = 0.3f;
+        _healthBar.barHeight  = 0.04f;
+        _healthBar.barOffsetY = 0.2f;
 
         var col       = gameObject.AddComponent<CircleCollider2D>();
         col.radius    = 0.2f;
@@ -110,6 +126,7 @@ public class CollectorShip : MonoBehaviour
         this.maxHP            = maxHP;
         this.currentHP        = maxHP;
         this.salvageRate      = salvageRate;
+        SyncHealthBar();
         _movement.enginePower = speed * Mass;
         _movement.Initialize(0f);
     }
@@ -119,6 +136,7 @@ public class CollectorShip : MonoBehaviour
         if (UpgradeUI.IsPaused) return;
 
         UpdateAlarm(Time.deltaTime);
+        UpdateRepair(Time.deltaTime);
         if (_dodgeTimer > 0f)
         {
             _movement.MoveInDirection(_dodgeDir);
@@ -129,6 +147,7 @@ public class CollectorShip : MonoBehaviour
         {
             case Phase.Idle:
                 if (_cargoTotal >= maxCargo) { _phase = Phase.Returning; break; }
+                if (IsWounded)               { _phase = _cargoTotal > 0f ? Phase.Returning : Phase.Repairing; break; }
                 var d = FindClosestDebris();
                 if (d != null) { _target = d; _phase = Phase.GoToDebris; }
                 else if (_cargoTotal > 0f) _phase = Phase.Returning; // toplanacak yok → boşalt
@@ -172,8 +191,14 @@ public class CollectorShip : MonoBehaviour
                 if (Vector2.Distance(transform.position, _hangar.position) < 0.6f)
                 {
                     UnloadCargo();
-                    _phase = Phase.Idle;
+                    _phase = currentHP < maxHP ? (IsWounded ? Phase.Repairing : Phase.Idle) : Phase.Idle;
                 }
+                break;
+
+            case Phase.Repairing:
+                // Tam dolana kadar hangarın yanında bekler (tamiri UpdateRepair yapar)
+                if (_hangar == null || currentHP >= maxHP) { _phase = Phase.Idle; break; }
+                HoverNearHangar();
                 break;
         }
     }
@@ -224,6 +249,26 @@ public class CollectorShip : MonoBehaviour
         Vector2 offset = d.transform.position - _hangar.position;
         if (offset.x < 0f) offset.x /= LeftRangeFactor;
         return offset.magnitude > MaxDebrisRange;
+    }
+
+    /// <summary>
+    /// Hangarın yakınındaki toplayıcı tamir olur — hangar etrafında dönerken,
+    /// boşaltırken ya da yaralı beklerken. Enerji harcamaz: toplayıcı ucuz bir
+    /// iş gemisi, tamiri jeneratör hesabına bir kalem daha eklemezdi.
+    /// </summary>
+    void UpdateRepair(float dt)
+    {
+        if (_hangar == null || currentHP >= maxHP) return;
+        if (Vector2.Distance(transform.position, _hangar.position) > RepairRange) return;
+        currentHP = Mathf.Min(maxHP, currentHP + maxHP * RepairPerSecond * dt);
+        SyncHealthBar();
+    }
+
+    void SyncHealthBar()
+    {
+        if (_healthBar == null) return;
+        _healthBar.maxHealth     = maxHP;
+        _healthBar.currentHealth = currentHP;
     }
 
     void HoverNearHangar()
@@ -452,6 +497,7 @@ public class CollectorShip : MonoBehaviour
     public void RestoreState(CollectorState s)
     {
         currentHP   = s.hp;
+        SyncHealthBar();
         _phase      = (Phase)s.phase;
         _target     = WorldSave.Resolve<Debris>(s.target);
         _hoverPhase = s.hoverPhase;
@@ -472,7 +518,17 @@ public class CollectorShip : MonoBehaviour
         if (currentHP <= 0f) return;
         currentHP -= amount;
         SoundAlarm();   // ölen toplayıcı da çevresini uyarır
-        if (currentHP > 0f) return;
+        SyncHealthBar();
+        if (currentHP > 0f)
+        {
+            // Yaralı: işi bırakır, kargosuyla hangara döner, orada tamir olur
+            if (IsWounded && _phase != Phase.Returning && _phase != Phase.Repairing)
+            {
+                _target = null;
+                _phase  = Phase.Returning;
+            }
+            return;
+        }
 
         // Kargo gemiyle birlikte gider — depoya hiç ulaşmamış kaynak
         ResourceInventory.Instance?.CountCollectorLost(_cargo);

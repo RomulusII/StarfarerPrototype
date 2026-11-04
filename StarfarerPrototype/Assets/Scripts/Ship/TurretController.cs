@@ -405,6 +405,7 @@ public class TurretController : ShipComponentBase
         beam.hitsPlayer      = false;
         beam.maxRange        = bulletLifeTime * bulletSpeed; // efektif menzil
         beam.stats           = Stats;   // ışın atış saymaz: ıskalamaz (bkz. ComponentStats)
+        beam.damageLevel     = GetStatLevel("damage");
         beam.Init();
     }
 
