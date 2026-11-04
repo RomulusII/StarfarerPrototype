@@ -70,6 +70,24 @@ public class EnemyBullet : MonoBehaviour
     /// <summary>Hull modu için hareket yönünü ayarlar.</summary>
     public void SetDirection(Vector2 dir) => _dir = dir.normalized;
 
+    /// <summary>
+    /// Sahnedeki mermiler. Alarmdaki toplayıcılar 0.15 sn'de bir mermi tarıyor;
+    /// her taramada FindObjectsByType bütün sahneyi gezerdi.
+    /// </summary>
+    public static readonly System.Collections.Generic.List<EnemyBullet> Active = new();
+
+    void OnEnable()  => Active.Add(this);
+    void OnDisable() => Active.Remove(this);
+
+    /// <summary>
+    /// Gövde mermisi mi — yalnızca o küçük gemilere çarpabilir. Komponent
+    /// mermisinin collider'ı yok, hedef komponentine yakınlıkla çarpar.
+    /// </summary>
+    public bool IsHullBullet => targetComponent == null;
+
+    /// <summary>Anlık hız (yalnızca gövde mermisinde anlamlı; o düz gider).</summary>
+    public Vector2 Velocity => _dir * speed;
+
     void Update()
     {
         if (UpgradeUI.IsPaused) return;

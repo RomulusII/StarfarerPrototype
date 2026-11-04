@@ -224,6 +224,8 @@ public class CollectorState
     public float   hp, maxHp, salvageRate, hoverPhase, cargoTotal;
     public float[] cargo;
     public MovementState movement;
+    public float   alarmTimer, scanTimer, dodgeTimer;
+    public Vector2 dodgeDir;
 }
 
 [Serializable]

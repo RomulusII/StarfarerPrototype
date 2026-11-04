@@ -43,6 +43,9 @@ Motor, Enerji Jeneratörü, Kalkan, Ana Silah (slot 1), Otomatik Turretler, İki
 - **Lazerde "Ateş Hızı" statı yoktur.** `WeaponController.UpdateLaser` fireRate'i hiç
   okumaz; satır listeleniyordu ve satın alınabiliyordu, yani oyuncu hiçbir şey
   yapmayan bir yükseltmeye ödeme yapıyordu
+- **Stat yükseltmeleri yarı fiyat** (denge r18, `ComponentCatalog.WeaponStatBase`):
+  taban lazer 28 · raylı 23 · plazma 30 (eskiden 55/45/60). Ana silah aynı
+  paraya turretlerden verimsiz kalıyordu. Tip satın alma fiyatları değişmedi.
 - Yeni tip satın alınınca `_unlockedWeapons` dict'e eklenir — normal slot mekanizması bypass edilir
 - Upgrade UI'da slot 1 seçilince her tip için ayrı satır: kilitliyse **Satın Al**, açıksa **Seç**
 
@@ -1042,7 +1045,7 @@ hâlâ çok daha hızlı büyür; istenen buydu.
 | İz | Taban | Sv1 | Sv5 | Sv10 | Sonuna kadar toplam |
 |---|---|---|---|---|---|
 | Turret hasar/ateş | 33 | 33 | 245 | 2.991 | 7.543 |
-| Silah hasar (raylı) | 45 | 45 | 334 | 4.079 | 10.285 |
+| Silah hasar (raylı, r18'de yarıya indi) | 23 | 23 | 170 | 2.085 | 5.258 |
 | Kalkan (kristal) | 68 | 68 | 504 | **6.164** | 15.542 |
 | Jeneratör üretim | 98 | 98 | 726 | 8.883 | 22.400 |
 | Onarım → **Gövde** (×3) | 83 | 249 | 1.846 | 22.571 | 56.915 |
@@ -1331,6 +1334,26 @@ savaşçının onu görmezden gelmesi için sebep yok.
   duruyordu** — hâlbuki bir kaynağın dolması diğerini engellememeli. Doluluğun
   sahibi envanterdir (`ResourceInventory.IsFull`), hedef seçimi de HUD uyarısı
   da oradan okur; iki ayrı eşik yazılsaydı biri diğerinden sapardı.
+- **Hasar alınca ALARM** (`CollectorShip.SoundAlarm`). Hasar alan toplayıcı
+  kendisini ve **4 birim** içindekileri **10 sn** alarma geçirir; yeni hasar
+  süreyi tazeler ve yine yayar. Ölen toplayıcı da uyarır. Yalnızca hasar ALAN
+  yayar — uyarılan zinciri taşımaz, yoksa tek isabet bütün filoyu alarma geçirirdi.
+  Hasarın üç yolu (mermi, lazer, bomba) tek `TakeDamage`'dan geçer. Alarmda:
+  - **Mermiden kaçar:** 0.15 sn'de bir 3 birim içindeki gövde mermilerini tarar;
+    0.6 birimden yakın geçecek ve 1.2 sn içinde varacak olan tehdittir. En erken
+    varanın yoluna dik, hattından uzak tarafa 0.6 sn kaçar (roket modelinde önce
+    burnunu çevirmesi gerekiyor). Toplama yarıda kalırsa enkaza yeniden yanaşır.
+    Mermi listesi `EnemyBullet.Active` — her taramada sahneyi gezmemek için.
+  - **Zikzaklı uçar** (`wanderAngle` 0 → 22°, alarm bitince 0).
+  - **Yalnızca ARKADAKİ enkazı alır:** hangarın sağındaki (dövüş tarafı) hedefi
+    bırakır ve sağdaki enkazı seçmez. Arkada yoksa kargosunu boşaltmaya döner.
+  - **Burnunda kırmızı ışık** 0.8 sn'de bir 0.18 sn yanar; konum sprite'ın
+    sınırından ölçülür. Görsel, kayda girmez.
+  - Lazerden ve bombadan KAÇAMAZ (ışın anlık, bomba `EnemyBullet` değil);
+    onlara karşı korunma geri çekilmedir.
+  - Alarm, tarama ve kaçış sayaçları kayda girer (`CollectorState`).
+  - **Oyunda denenmedi.** Sayılar tahmin; kaçışın gerçekten isabet önleyip
+    önlemediği ölçülmedi.
 
 **Geminin kendi kristal ambarı 50 → 100.** Kristal metalden çok daha yavaş
 akıyor: yalnızca kalkanlı düşmanlardan ve asteroitlerin %12'sinden geliyor.

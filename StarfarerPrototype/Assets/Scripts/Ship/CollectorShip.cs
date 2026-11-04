@@ -15,6 +15,14 @@ using UnityEngine;
 ///   - Kapasite dolmamışsa aynı seferde birden fazla enkaz toplayabilir.
 ///   - Toplanacak enkaz kalmadıysa ve kargoda bir şey varsa boşta beklemez —
 ///     ana gemiye dönüp kargoyu boşaltır.
+///
+/// ALARM: hasar alan toplayıcı kendisini ve AlarmRadius içindekileri
+/// AlarmDuration boyunca alarma geçirir; yeni hasar süreyi tazeler ve yine
+/// yayar. Alarmdaki toplayıcı:
+///   - üstüne gelen gövde mermilerinden yana kaçar (bkz. ScanThreats),
+///   - zikzaklı uçar,
+///   - hangarın ÖNÜNDEKİ enkazı bırakır, yalnızca arkadakini hedef alır,
+///   - burnunda kırmızı bir ışık yakıp söndürür.
 /// </summary>
 public class CollectorShip : MonoBehaviour
 {
@@ -53,6 +61,28 @@ public class CollectorShip : MonoBehaviour
     // yarım bırakıp dönüyordu.
     const float LeftRangeFactor = 2f;
 
+    // ── Alarm ─────────────────────────────────────────────────────────────────
+    const float AlarmDuration   = 10f;   // hasardan sonra kaçamak süresi
+    const float AlarmRadius     = 4f;    // yakındaki toplayıcıları uyarma yarıçapı
+    const float ThreatScanRange = 3f;    // bu mesafedeki mermiler taranır
+    const float ThreatMissDist  = 0.6f;  // bundan yakın geçecek mermi tehdittir
+    const float ThreatHorizon   = 1.2f;  // bu kadar saniye içinde varacak mermi
+    const float ScanInterval    = 0.15f;
+    // Tek bir yana kaçış hamlesi. Roket modelinde gemi önce burnunu çevirmeli
+    // (dururken ~144°/sn) — 90°'lik dönüş tek başına ~0.6 sn sürüyor.
+    const float DodgeDuration   = 0.6f;
+    const float AlarmWander     = 22f;   // alarmda burun salınımı (derece)
+    const float BlinkPeriod     = 0.8f;
+    const float BlinkOn         = 0.18f; // periyotta ışığın yandığı süre (sn)
+
+    float   _alarmTimer;   // > 0 → alarmda
+    float   _scanTimer;
+    float   _dodgeTimer;   // > 0 → yana kaçıyor
+    Vector2 _dodgeDir;
+    SpriteRenderer _alarmLight;
+
+    public bool IsAlarmed => _alarmTimer > 0f;
+
     void Awake()
     {
         _hoverPhase  = Random.Range(0f, Mathf.PI * 2f);
@@ -88,6 +118,13 @@ public class CollectorShip : MonoBehaviour
     {
         if (UpgradeUI.IsPaused) return;
 
+        UpdateAlarm(Time.deltaTime);
+        if (_dodgeTimer > 0f)
+        {
+            _movement.MoveInDirection(_dodgeDir);
+            return;
+        }
+
         switch (_phase)
         {
             case Phase.Idle:
@@ -102,7 +139,8 @@ public class CollectorShip : MonoBehaviour
                 if (_target == null || _target.IsEmpty) { _target = null; _phase = Phase.Idle; break; }
                 if (DebrisTooFar(_target))               { _target = null; _phase = Phase.Idle; break; }
                 if (!Collectable(_target))               { _target = null; _phase = Phase.Idle; break; }
-                _movement.MoveToward(_target.transform.position);
+                if (IsAlarmed && InFront(_target))       { _target = null; _phase = Phase.Idle; break; }
+                _movement.MoveToward(_target.transform.position, evasive: IsAlarmed);
                 if (Vector2.Distance(transform.position, _target.transform.position) < 0.3f)
                     _phase = Phase.Collecting;
                 break;
@@ -113,6 +151,7 @@ public class CollectorShip : MonoBehaviour
                 if (DebrisTooFar(_target))              { _target = null; _phase = Phase.Idle; break; }
                 // Depo toplama SIRASINDA dolabilir — kalanı almanın anlamı yok
                 if (!Collectable(_target))              { _target = null; _phase = Phase.Idle; break; }
+                if (IsAlarmed && InFront(_target))      { _target = null; _phase = Phase.Idle; break; }
                 if (_cargoTotal >= maxCargo)            { _phase = Phase.Returning; break; }
                 // Enkaz ile birlikte sürüklen — motor kapalı, kalan hız sıfırlanır
                 _movement.Halt();
@@ -129,7 +168,7 @@ public class CollectorShip : MonoBehaviour
 
             case Phase.Returning:
                 if (_hangar == null) { _phase = Phase.Idle; break; }
-                _movement.MoveToward(_hangar.position);
+                _movement.MoveToward(_hangar.position, evasive: IsAlarmed);
                 if (Vector2.Distance(transform.position, _hangar.position) < 0.6f)
                 {
                     UnloadCargo();
@@ -211,10 +250,156 @@ public class CollectorShip : MonoBehaviour
             if (claimed.Contains(d)) continue;
             if (DebrisTooFar(d)) continue;
             if (!Collectable(d)) continue;
+            if (IsAlarmed && InFront(d)) continue;
             float dist = Vector2.Distance(transform.position, d.transform.position);
             if (dist < bestD) { bestD = dist; best = d; }
         }
         return best;
+    }
+
+    // ── Alarm ─────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Hasar aldı: kendisi ve çevresi alarma geçer. Yalnızca hasar ALAN
+    /// yayar — uyarılan toplayıcı uyarıyı zincirleme taşımaz, yoksa tek bir
+    /// isabet bütün filoyu alarma geçirirdi.
+    /// </summary>
+    void SoundAlarm()
+    {
+        Vector2 here = transform.position;
+        foreach (var c in FindObjectsByType<CollectorShip>(FindObjectsSortMode.None))
+            if (c == this || Vector2.Distance(here, c.transform.position) <= AlarmRadius)
+                c.RaiseAlarm();
+    }
+
+    void RaiseAlarm()
+    {
+        _alarmTimer = AlarmDuration;
+        _scanTimer  = 0f;                       // ilk tarama hemen
+        _movement.wanderAngle = AlarmWander;
+        // Öndeki hedef bırakılır; Idle bir sonraki karede arkadan yenisini seçer
+        if ((_phase == Phase.GoToDebris || _phase == Phase.Collecting) && InFront(_target))
+        {
+            _target = null;
+            _phase  = Phase.Idle;
+        }
+    }
+
+    void UpdateAlarm(float dt)
+    {
+        if (_dodgeTimer > 0f) _dodgeTimer -= dt;
+
+        if (_alarmTimer > 0f)
+        {
+            _alarmTimer -= dt;
+            if (_alarmTimer <= 0f) EndAlarm();
+            else
+            {
+                _scanTimer -= dt;
+                if (_scanTimer <= 0f) { _scanTimer = ScanInterval; ScanThreats(); }
+            }
+        }
+        UpdateAlarmLight();
+    }
+
+    void EndAlarm()
+    {
+        _alarmTimer = 0f;
+        _dodgeTimer = 0f;
+        _movement.wanderAngle = 0f;
+    }
+
+    /// <summary>
+    /// Üstüne gelen gövde mermisini arar. En yakın geçiş noktası
+    /// ThreatMissDist'ten yakın ve ThreatHorizon içinde varacaksa tehdittir.
+    /// En erken varan tehdidin yoluna DİK, mermi hattından UZAK tarafa kaçar.
+    /// Toplama yarıda kalırsa enkaza yeniden yanaşır.
+    /// </summary>
+    void ScanThreats()
+    {
+        Vector2 here     = transform.position;
+        float   bestT    = float.MaxValue;
+        Vector2 bestAway = Vector2.zero;
+
+        foreach (var b in EnemyBullet.Active)
+        {
+            if (b == null || !b.IsHullBullet) continue;
+            Vector2 v  = b.Velocity;
+            float   v2 = v.sqrMagnitude;
+            if (v2 < 0.0001f) continue;
+
+            Vector2 rel = here - (Vector2)b.transform.position;
+            if (rel.sqrMagnitude > ThreatScanRange * ThreatScanRange) continue;
+
+            float t = Vector2.Dot(rel, v) / v2;          // en yakın geçişe kalan süre
+            if (t < 0f || t > ThreatHorizon) continue;   // uzaklaşıyor ya da çok uzakta
+            if (t >= bestT) continue;
+
+            Vector2 miss = rel - v * t;                  // mermi hattından bana dik ofset
+            if (miss.magnitude > ThreatMissDist) continue;
+
+            bestT = t;
+            // Tam hattın üstündeyse taraf seçilemez — sola kır
+            bestAway = miss.sqrMagnitude > 0.0001f
+                ? miss.normalized
+                : new Vector2(-v.y, v.x).normalized;
+        }
+
+        if (bestT == float.MaxValue) return;
+        _dodgeDir   = bestAway;
+        _dodgeTimer = DodgeDuration;
+        if (_phase == Phase.Collecting) _phase = Phase.GoToDebris;   // dönünce yeniden yanaş
+    }
+
+    /// <summary>Enkaz hangarın önünde (sağında, dövüş tarafında) mı.</summary>
+    bool InFront(Debris d)
+        => d != null && _hangar != null && d.transform.position.x > _hangar.position.x;
+
+    void UpdateAlarmLight()
+    {
+        if (_alarmLight == null) return;
+        _alarmLight.enabled = IsAlarmed
+            && Mathf.Repeat(_alarmTimer, BlinkPeriod) > BlinkPeriod - BlinkOn;
+    }
+
+    /// <summary>
+    /// Burnun hemen önündeki kırmızı ışık. Çocuk nesne, gemiyle döner.
+    /// Konum sprite'ın kendisinden ölçülür — skin değişince ışık burunda kalsın.
+    /// </summary>
+    void BuildAlarmLight(SpriteRenderer body)
+    {
+        var go = new GameObject("AlarmLight");
+        go.transform.SetParent(transform, false);
+        float nose = body.sprite != null ? body.sprite.bounds.max.x : 0.12f;
+        go.transform.localPosition = new Vector3(nose + 0.03f, 0f, 0f);
+
+        _alarmLight              = go.AddComponent<SpriteRenderer>();
+        _alarmLight.sprite       = AlarmDot();
+        _alarmLight.color        = new Color(1f, 0.15f, 0.1f, 1f);
+        _alarmLight.sortingOrder = 6;
+        _alarmLight.enabled      = false;
+    }
+
+    static Sprite s_alarmDot;
+
+    /// <summary>Yumuşak kenarlı minik daire (6 px, ~0.06 birim).</summary>
+    static Sprite AlarmDot()
+    {
+        if (s_alarmDot != null) return s_alarmDot;
+        const int N = 6;
+        var tex = new Texture2D(N, N) { filterMode = FilterMode.Bilinear };
+        var px  = new Color[N * N];
+        float c = (N - 1) * 0.5f;
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / (N * 0.5f);
+                px[y * N + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(1.4f - d * 1.4f));
+            }
+        tex.SetPixels(px);
+        tex.Apply();
+        s_alarmDot = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
+        return s_alarmDot;
     }
 
     public void SetSpeed(float speed)
@@ -238,6 +423,10 @@ public class CollectorShip : MonoBehaviour
         cargoTotal  = _cargoTotal,
         cargo       = (float[])_cargo.Clone(),
         movement    = _movement.CaptureState(),
+        alarmTimer  = _alarmTimer,
+        scanTimer   = _scanTimer,
+        dodgeTimer  = _dodgeTimer,
+        dodgeDir    = _dodgeDir,
     };
 
     /// <summary>
@@ -270,6 +459,11 @@ public class CollectorShip : MonoBehaviour
         if (s.cargo != null)
             for (int i = 0; i < _cargo.Length && i < s.cargo.Length; i++) _cargo[i] = s.cargo[i];
         _movement.RestoreState(s.movement);
+        _alarmTimer = s.alarmTimer;
+        _scanTimer  = s.scanTimer;
+        _dodgeTimer = s.dodgeTimer;
+        _dodgeDir   = s.dodgeDir;
+        _movement.wanderAngle = IsAlarmed ? AlarmWander : 0f;
     }
 
     public void TakeDamage(float amount)
@@ -277,6 +471,7 @@ public class CollectorShip : MonoBehaviour
         // Ölmüş ama Destroy'u kare sonunu bekleyen toplayıcının kargosu iki kez sayılmasın
         if (currentHP <= 0f) return;
         currentHP -= amount;
+        SoundAlarm();   // ölen toplayıcı da çevresini uyarır
         if (currentHP > 0f) return;
 
         // Kargo gemiyle birlikte gider — depoya hiç ulaşmamış kaynak
@@ -290,5 +485,6 @@ public class CollectorShip : MonoBehaviour
         sr.sprite       = SkinLibrary.Get(SkinId.Collector, 24, 12,
                               new Color(0.30f, 0.75f, 0.40f));
         sr.sortingOrder = 5;
+        BuildAlarmLight(sr);
     }
 }

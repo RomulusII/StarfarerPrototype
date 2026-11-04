@@ -526,12 +526,17 @@ public static class ComponentCatalog
         return d;
     }
 
+    /// <summary>
+    /// Ana silahın stat fiyat tabanı. Denge r18'de YARIYA indi (55/45/60 →
+    /// 28/23/30): ana silah oyuncunun elle kullandığı silah ve aynı paraya
+    /// turretlerden belirgin biçimde verimsiz kalıyordu.
+    /// </summary>
     static int WeaponStatBase(WeaponType wt) => wt switch
     {
-        WeaponType.Laser   => 55,
-        WeaponType.Kinetic => 45,
-        WeaponType.Plasma  => 60,
-        _                  => 45,
+        WeaponType.Laser   => 28,
+        WeaponType.Kinetic => 23,
+        WeaponType.Plasma  => 30,
+        _                  => 23,
     };
 
     const float EnergyTurret = 1f;

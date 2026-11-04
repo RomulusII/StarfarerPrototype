@@ -132,6 +132,9 @@ public static class GameVersion
     ///       fiyatı iki katı (120 / 198 / 327 kristal). Eski kayıtların daha
     ///       yüksek seviyeleri 3'e kırpılır. Turret isabeti önceki
     ///       revizyonlarla kıyaslanamaz.
+    ///  18 — ANA SİLAH YÜKSELTMESİ YARI FİYAT. Stat tabanı lazer 55 → 28,
+    ///       raylı 45 → 23, plazma 60 → 30. Ana silah DPS'i ve harcama dağılımı
+    ///       önceki revizyonlarla kıyaslanamaz.
     /// </summary>
-    public const int Denge = 17;
+    public const int Denge = 18;
 }
