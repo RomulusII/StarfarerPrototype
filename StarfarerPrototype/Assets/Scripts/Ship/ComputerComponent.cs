@@ -22,6 +22,14 @@ public class ComputerComponent : ShipComponentBase
     public const string PrecisionKey = "precision";
     public const string GuidanceKey  = "guidance";
 
+    /// <summary>
+    /// Stat tavanı 3 (diğer komponentler 10). İsabet üç kademede tamamlanır;
+    /// Sv3 değerleri eski Sv10 değerleridir (bkz. BalanceConfig "Nişan").
+    /// Eski kayıtlardaki daha yüksek seviyeler yüklenirken 3'e kırpılır.
+    /// </summary>
+    public const int StatCap = 3;
+    public override int MaxLevel => StatCap;
+
     static ComputerComponent s_instance;
 
     /// <summary>Çalışan bilgisayar; yoksa ya da çalışmıyorsa null.</summary>

@@ -127,6 +127,11 @@ public static class GameVersion
     ///       şimdi rampa ~6'da Nöbetçi, sonra her bölümde bir boss. `wave`
     ///       olayı `bossBolum` alanını taşır. Serbest mod boss verisi önceki
     ///       revizyonlarla kıyaslanamaz.
+    ///  17 — BİLGİSAYARIN TAVANI 3. Öngörü / hassasiyet / güdüm Sv3'te eski
+    ///       Sv10 değerlerine ulaşır (adımlar 0.2333 / 0.511 / 1.252); stat
+    ///       fiyatı iki katı (120 / 198 / 327 kristal). Eski kayıtların daha
+    ///       yüksek seviyeleri 3'e kırpılır. Turret isabeti önceki
+    ///       revizyonlarla kıyaslanamaz.
     /// </summary>
-    public const int Denge = 16;
+    public const int Denge = 17;
 }

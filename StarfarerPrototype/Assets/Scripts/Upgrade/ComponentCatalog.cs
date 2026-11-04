@@ -253,6 +253,10 @@ public static class ComponentCatalog
             _computer = New("component.computer", ComponentType.Computer,
                             ResourceType.EnergyCrystal, cost: 40, sell: 16);
             _computer.baseEnergyCost = 1.5f;
+            // Tavan 3'e inince (ComputerComponent.StatCap) stat fiyatı İKİ KATINA
+            // çıktı: 120 / 198 / 327. Yoksa bilgisayarı maxlamak 322 kristale
+            // iniyor ve "kur ve unut" bir yükseltme oluyordu.
+            _computer.statCostBase   = StatBase(40) * 2;
             return _computer;
         }
     }

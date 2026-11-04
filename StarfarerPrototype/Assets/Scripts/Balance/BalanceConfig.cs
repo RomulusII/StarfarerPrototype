@@ -297,9 +297,9 @@ public class BalanceConfig : ScriptableObject
     [Tooltip("Bilgisayar kurulu, Öngörü Sv0.")]
     [Range(0f, 1f)] public float aimLeadBase = 0.3f;
 
-    [Tooltip("Öngörü izinin seviye başına katkısı. 0.3 + 10 × 0.07 = 1.0: " +
-             "Sv10'da nişan tam buluşma noktasındadır (eski davranış).")]
-    public float aimLeadPerLevel = 0.07f;
+    [Tooltip("Öngörü izinin seviye başına katkısı. Bilgisayarın tavanı 3: " +
+             "0.3 + 3 × 0.2333 = 1.0 — Sv3'te nişan tam buluşma noktasındadır.")]
+    public float aimLeadPerLevel = 0.2333f;
 
     [Tooltip("Bilgisayar YOKKEN atış başına sapma tavanı (derece).")]
     public float aimSpreadNoComputer = 4f;
@@ -307,8 +307,9 @@ public class BalanceConfig : ScriptableObject
     [Tooltip("Bilgisayar kurulu, Hassasiyet Sv0 — sapma tavanı (derece).")]
     public float aimSpreadBase = 3f;
 
-    [Tooltip("Hassasiyet izinin seviye başına sapma çarpanı. 3 × 0.8^10 = 0.32°.")]
-    public float aimSpreadDecay = 0.8f;
+    [Tooltip("Hassasiyet izinin seviye başına sapma çarpanı. Tavan 3: " +
+             "3 × 0.511³ = 0.40° (eski Sv10 değeri, taban).")]
+    public float aimSpreadDecay = 0.511f;
 
     [Tooltip("Sapmanın inebileceği en düşük değer (derece).")]
     public float aimSpreadMin = 0.4f;
@@ -319,10 +320,10 @@ public class BalanceConfig : ScriptableObject
     [Tooltip("Bilgisayar kurulu, Güdüm Sv0.")]
     public float guidanceBase = 0.8f;
 
-    [Tooltip("Güdüm izinin seviye başına çarpanı. 0.8 × 1.07^10 = 1.57. " +
-             "statStep (1.25) kullanılmaz: dönüş hızı 7 katına çıkınca füze " +
-             "hiçbir hedefi kaçırmaz, güdüm bir karar olmaktan çıkar.")]
-    public float guidanceStep = 1.07f;
+    [Tooltip("Güdüm izinin seviye başına çarpanı. Tavan 3: 0.8 × 1.252³ = 1.57 " +
+             "(eski Sv10 değeri). Tavan bu yüzden 1.57'de: dönüş hızı 7 katına " +
+             "çıkınca füze hiçbir hedefi kaçırmaz, güdüm bir karar olmaktan çıkar.")]
+    public float guidanceStep = 1.252f;
 
     // ── Zorluk ────────────────────────────────────────────────────────────────
 

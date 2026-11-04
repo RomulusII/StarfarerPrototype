@@ -47,6 +47,12 @@ public abstract class ShipComponentBase : MonoBehaviour
     public const int MaxStatLevel = 10;
 
     /// <summary>
+    /// BU komponentin stat tavanı. Varsayılan ortak tavandır; tek istisna
+    /// bilgisayar (3) — bkz. ComputerComponent.
+    /// </summary>
+    public virtual int MaxLevel => MaxStatLevel;
+
+    /// <summary>
     /// Seviye başına güç çarpanı. Sabit 1.5 idi; BalanceConfig'e taşındı çünkü
     /// hasar ve ateş hızı ikisi de DPS'e çarpımsal giriyor ve 1.5 ile oyuncu
     /// üstünlüğü kampanya boyunca 6× kayıyordu.
@@ -75,7 +81,7 @@ public abstract class ShipComponentBase : MonoBehaviour
     public void ApplyStatUpgrade(string key)
     {
         int cur = GetStatLevel(key);
-        if (cur >= MaxStatLevel) return;
+        if (cur >= MaxLevel) return;
         StatLevels[key] = cur + 1;
         RefreshEnergyDraw();
         OnStatUpgraded(key);
@@ -88,7 +94,7 @@ public abstract class ShipComponentBase : MonoBehaviour
     {
         if (other == null) return;
         StatLevels.Clear();
-        foreach (var kv in other.StatLevels) StatLevels[kv.Key] = kv.Value;
+        foreach (var kv in other.StatLevels) StatLevels[kv.Key] = Mathf.Min(kv.Value, MaxLevel);
         RefreshEnergyDraw();
         foreach (var key in StatLevels.Keys) OnStatUpgraded(key);
     }

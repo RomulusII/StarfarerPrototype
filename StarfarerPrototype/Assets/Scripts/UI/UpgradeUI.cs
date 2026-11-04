@@ -555,7 +555,8 @@ public class UpgradeUI : MonoBehaviour
         foreach (var (key, statLabel) in stats)
         {
             int curLevel = comp != null && comp.StatLevels.TryGetValue(key, out var lvl) ? lvl : 0;
-            bool maxed   = curLevel >= ShipComponentBase.MaxStatLevel;
+            int maxLevel = comp != null ? comp.MaxLevel : ShipComponentBase.MaxStatLevel;
+            bool maxed   = curLevel >= maxLevel;
             int cost     = maxed ? 0 : StatUpgradeCost(def, curLevel, key);
             bool canAfford = !maxed && ResourceInventory.Instance != null &&
                              ResourceInventory.Instance.Get(def.costResource) >= cost;
@@ -574,8 +575,8 @@ public class UpgradeUI : MonoBehaviour
             lblGo.transform.SetParent(row.transform, false);
             var lbl       = lblGo.AddComponent<Text>();
             lbl.text      = maxed
-                ? Loc.T("upgrade.stat.maxed", statLabel, curLevel, ShipComponentBase.MaxStatLevel)
-                : Loc.T("upgrade.stat.level", statLabel, curLevel, ShipComponentBase.MaxStatLevel, cost)
+                ? Loc.T("upgrade.stat.maxed", statLabel, curLevel, maxLevel)
+                : Loc.T("upgrade.stat.level", statLabel, curLevel, maxLevel, cost)
                   + (eDelta > 0.01f ? "  ⚡" + eDelta.ToString("0.#", Loc.Culture) : "");
             lbl.font      = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             lbl.fontSize  = 24;
@@ -1005,7 +1006,7 @@ public class UpgradeUI : MonoBehaviour
         if (!string.IsNullOrEmpty(_selectedStatKey) && _selectedStatSlot == slotIndex)
         {
             int curLevel = comp != null && comp.StatLevels.TryGetValue(_selectedStatKey, out var lvl) ? lvl : 0;
-            if (curLevel < ShipComponentBase.MaxStatLevel)
+            if (curLevel < (comp != null ? comp.MaxLevel : ShipComponentBase.MaxStatLevel))
             {
                 int upgCost    = StatUpgradeCost(def, curLevel, _selectedStatKey);
                 bool canAfford = ResourceInventory.Instance != null &&

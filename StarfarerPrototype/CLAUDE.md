@@ -1615,11 +1615,20 @@ Bilgisayarsız turret hedefin ŞU ANKİ konumuna ateş eder ve atış başına
 birkaç derece sapar. Sonuç kendiliğinden anlamlı: yana uçan gemiyi pek
 vuramaz, kendisine doğru geleni (öngörü gerektirmeyen radyal hareket) vurur.
 
-| | Bilgisayar yok | Sv0 | Sv10 |
+| | Bilgisayar yok | Sv0 | Sv3 (tavan) |
 |---|---|---|---|
 | **Öngörü** — nişan hedeften buluşma noktasına ne kadar kayar | 0 | 0.30 | 1.00 (eski davranış) |
 | **Hassasiyet** — atış başına sapma tavanı | ±4° | ±3° | ±0.4° (taban) |
 | **Güdüm** — füze dönüş hızı çarpanı | ×0.6 | ×0.8 | ×1.57 |
+
+- **Stat tavanı 3, diğer komponentler 10** (`ComputerComponent.StatCap`,
+  `ShipComponentBase.MaxLevel`; denge r17). Sv3 değerleri eski Sv10 değerleri,
+  adımlar buna göre büyüdü (öngörü +0.2333, hassasiyet ×0.511, güdüm ×1.252).
+  İsabet üç kademede tamamlanır; on küçük adım bir karar değil bir vergiydi.
+- **Stat fiyatı iki katı** (`statCostBase` = 120): 120 / 198 / 327 kristal,
+  toplam 645. Normal tabanla maxlamak 322'ye iniyor, bilgisayar bir "kur ve
+  unut" kalemine dönüşüyordu — kristalin eriyeceği yer olma gerekçesi kalmazdı.
+- Eski kayıtlarda 3'ün üstündeki seviyeler yüklenirken **iadesiz kırpılır**.
 
 - Sayıların sahibi `BalanceConfig` ("Nişan — Bilgisayar"). Güdüm `statStep`
   (1.25) kullanmaz: dönüş hızı 7 katına çıkınca füze hiçbir hedefi kaçırmaz.
