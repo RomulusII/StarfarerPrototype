@@ -120,6 +120,13 @@ public static class GameVersion
     ///  15 — KAPASİTÖR +%100 ve GENİŞ KADRAJ. capacitorStatStep 1.5 → 2.0;
     ///       yatay kaydırma menzili 8/8 → sola 13 / sağa 17. Doğum sınırları
     ///       ve ana silah menzili kadrajdan türediği için onlar da büyüdü.
+    ///  16 — SERBEST MODUN BOSS'U BÖLÜM SINIRINDA. Boss artık bütçe eşiğiyle
+    ///       (40) değil, rampanın denk leveli bir bölümün son levelini geçince
+    ///       gelir ve bütçeden ödenmez. Eskiden ilk boss her oturumda bölüm
+    ///       10'un boss'uydu (bütçe 40'a ulaşan oyuncu zaten rampa 60+'daydı);
+    ///       şimdi rampa ~6'da Nöbetçi, sonra her bölümde bir boss. `wave`
+    ///       olayı `bossBolum` alanını taşır. Serbest mod boss verisi önceki
+    ///       revizyonlarla kıyaslanamaz.
     /// </summary>
-    public const int Denge = 15;
+    public const int Denge = 16;
 }

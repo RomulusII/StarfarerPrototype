@@ -83,14 +83,15 @@ public class EnemySpawner : MonoBehaviour
              "yapmayı engeller, o kadar.")]
     public float idlePowerPerMinute = 0.2f;
 
-    [Tooltip("Bütçe bunu aşınca dalgaya boss girebilir.")]
-    public float bossMinBudget = 40f;
-
-    [Tooltip("Boss eşiğini aşan her dilim için boss gelme olasılığı.")]
-    [Range(0f, 1f)] public float bossChance = 0.35f;
-
-    [Tooltip("Tek dalgada en fazla kaç boss.")]
-    public int maxBossesPerWave = 2;
+    // Boss için ayrı bir ayar YOK: serbest modun boss'u kampanyanın kuralıyla
+    // gelir — rampanın denk leveli bir bölümün son levelini geçince o bölümün
+    // boss'u (bkz. TakeDueBossChapter). Eskiden boss bütçe eşiğine (40)
+    // bağlıydı ve bütçe toplanan KAYNAKTAN, boss'un bölümü ise temizlenen
+    // TEHDİTTEN türüyordu. Gelir tehdit başına sabit olduğu için ikisi
+    // kilitliydi: 40 bütçeye ulaşan oyuncu kaçınılmaz olarak ~1.300 tehdit
+    // temizlemiş, yani rampa 60+ / denk level 91+ olmuş oluyordu. Yedi
+    // ölçülen oturumun yedisinde de İLK boss bölüm 10'un Kovan Zihni'ydi
+    // (4.890 HP, zırh 20, yedi hardpoint) ve oyuncu 40 saniyede ölüyordu.
 
     [Header("Serbest Mod Zorluk Rampası (düşman GÜCÜ)")]
     [Tooltip("Rampanın tamamlandığı seviye — bundan sonrası tam zorluktur.")]
@@ -427,23 +428,26 @@ public class EnemySpawner : MonoBehaviour
             ? EnemyScaling.ForLevel(debugLevel)
             : CurrentRamp(level);
 
-        int   budget = Mathf.Max(1, Mathf.RoundToInt(_waveBudget));
-        float left   = budget;
+        int budget = Mathf.Max(1, Mathf.RoundToInt(_waveBudget));
 
-        int bosses = RollBosses(budget, ref left);
-        var types  = BuildWaveTypes(level, left, alive);
+        // Boss bütçeden ÖDENMEZ: bir bölüm sınırı olayıdır, dalganın kadrosu
+        // onun refakatidir (kampanyada boss levelinin ikinci dalgası gibi).
+        int bossChapter = TakeDueBossChapter(level);
+        int bosses      = bossChapter == 0 ? 0 : (bossChapter == 9 ? 2 : 1);
+        var types       = BuildWaveTypes(level, budget, alive);
 
         int kadroTehdit = 0;
         foreach (var t in types) if (t != null) kadroTehdit += t.threatScore;
 
         BalanceLog.Event("wave")
-                  .Num("index",  _waveIndex)
-                  .Num("butce",  budget)
-                  .Num("kadro",  types.Count)
-                  .Num("tehdit", kadroTehdit)
-                  .Num("boss",   bosses)
-                  .Num("rampa",  level)
-                  .Num("guc",    PowerLevel)
+                  .Num("index",     _waveIndex)
+                  .Num("butce",     budget)
+                  .Num("kadro",     types.Count)
+                  .Num("tehdit",    kadroTehdit)
+                  .Num("boss",      bosses)
+                  .Num("bossBolum", bossChapter)
+                  .Num("rampa",     level)
+                  .Num("guc",       PowerLevel)
                   .End();
 
         if (types.Count > 0)
@@ -454,7 +458,7 @@ public class EnemySpawner : MonoBehaviour
                            new Vector3(ViewBounds.SpawnX, 0f, 0f), scaling);
         }
 
-        for (int i = 0; i < bosses; i++) SpawnFreeBoss(level, i, bosses);
+        for (int i = 0; i < bosses; i++) SpawnFreeBoss(bossChapter, i, bosses);
 
         // Açılış elle konur, formül üçüncü dalgadan itibaren devralır. Formül
         // bir ÖNCEKİ bütçeye değil, güç seviyesine bakar: bileşik büyüme yok,
@@ -467,37 +471,33 @@ public class EnemySpawner : MonoBehaviour
     }
 
     /// <summary>
-    /// Dalgaya kaç boss girecek. Boss bütçeden ÖDENİR (tehdit değeri kadar),
-    /// yani boss gelen dalgada refakat kadrosu kendiliğinden küçülür: boss
-    /// dalganın üstüne eklenen bir bonus değil, içindeki en pahalı kalemdir.
+    /// Bu dalgaya boss girecekse hangi bölümün boss'u — 0 = boss yok.
     ///
-    /// Boss bütçenin tamamını yiyemez (1.5× pay şartı) — yalnız gelen bir boss
-    /// hedef bölme sınavı olmaktan çıkıp tek hedefli bir bekleyişe döner.
+    /// Kampanyanın kuralının aynısı: her bölümün son leveli boss levelidir.
+    /// Rampanın denk leveli (KIRPILMAMIŞ — bkz. <see cref="RawEquivalentLevel"/>)
+    /// yeni bir bölüm sınırını geçtiğinde o bölümün boss'u gelir; ilk boss
+    /// Nöbetçi (denk level 10, rampa ~6), sonra her bölümde bir tane. Tek
+    /// dalgada birden fazla sınır geçildiyse yalnızca en yükseği gelir —
+    /// aynı dalgada iki boss, iki sınav değil bir duvar olurdu. Bölüm 10'dan
+    /// sonra her bölüm boyunda bir Kovan Zihni gelmeye devam eder: serbest
+    /// modun sonu yok, boss'un da bitmemesi gerekir.
+    ///
+    /// Geçilen sınır kayda girer (<see cref="FreeRunState.bossChapter"/>);
+    /// yoksa kaydet/aç her seferinde aynı boss'u yeniden getirirdi.
+    /// Bölüm 9'un boss'u kampanyadaki gibi İKİ tane gelir (hedef bölme sınavı).
     /// </summary>
-    int RollBosses(int budget, ref float left)
+    int TakeDueBossChapter(float level)
     {
-        if (budget < bossMinBudget || maxBossesPerWave <= 0) return 0;
-
-        float bossThreat = Mathf.Max(1f, BalanceConfig.Instance.bossThreatValue);
-        int   slots      = Mathf.Min(maxBossesPerWave,
-                                     Mathf.FloorToInt(budget / Mathf.Max(1f, bossMinBudget)));
-        int   count      = 0;
-
-        for (int i = 0; i < slots; i++)
-        {
-            if (left < bossThreat * 1.5f) break;
-            if (Random.value >= bossChance) continue;
-            left -= bossThreat;
-            count++;
-        }
-        return count;
+        int due = RawEquivalentLevel(level) / GameProgress.LevelsPerChapter;
+        if (due <= _bossChapterSeen) return 0;
+        _bossChapterSeen = due;
+        return Mathf.Clamp(due, 1, 10);
     }
 
-    /// <summary>Serbest modun boss'u: rampanın karşılık geldiği bölümün boss'u.</summary>
-    void SpawnFreeBoss(float level, int index, int total)
+    /// <summary>Serbest modun boss'u: verilen bölümün boss'u, kampanyadaki konumunda.</summary>
+    void SpawnFreeBoss(int chapter, int index, int total)
     {
-        int chapter = Mathf.Clamp(GameProgress.ChapterOf(EquivalentLevel(level)), 1, 10);
-        var data    = BossShipData.CreateForChapter(chapter);
+        var data = BossShipData.CreateForChapter(chapter);
         if (data == null) return;
 
         var go = new GameObject($"Boss_{data.displayName}");
@@ -622,19 +622,25 @@ public class EnemySpawner : MonoBehaviour
         public float runTime;
         public int   waveIndex;
         public float waveBudget;
+        /// <summary>Boss'u gelmiş son bölüm sınırı (bkz. TakeDueBossChapter).</summary>
+        public int   bossChapter;
     }
 
     bool         _hasResume;
     FreeRunState _resume;
 
+    /// <summary>Boss'u gelmiş son bölüm sınırı; 0 = henüz boss gelmedi.</summary>
+    int _bossChapterSeen;
+
     public FreeRunState CaptureFreeRun() => new FreeRunState
     {
-        timer      = _timer,
-        cleared    = s_clearedThreat,
-        collected  = s_collected,
-        runTime    = _runTime,
-        waveIndex  = _waveIndex,
-        waveBudget = _waveBudget,
+        timer       = _timer,
+        cleared     = s_clearedThreat,
+        collected   = s_collected,
+        runTime     = _runTime,
+        waveIndex   = _waveIndex,
+        waveBudget  = _waveBudget,
+        bossChapter = _bossChapterSeen,
     };
 
     /// <summary>
@@ -668,18 +674,20 @@ public class EnemySpawner : MonoBehaviour
         _timer          = 0f;
         _waveIndex      = 0;
         _waveBudget     = Mathf.Max(1f, startWaveBudget);
+        _bossChapterSeen = 0;
 
         // Sıfırla, SONRA geri yükle: statikleri önce temizlemek, kayıt eksik
         // bir alan taşısa bile önceki oyunun artığının sızmamasını garanti eder.
         if (_hasResume)
         {
-            _hasResume      = false;
-            _timer          = _resume.timer;
-            s_clearedThreat = _resume.cleared;
-            s_collected     = _resume.collected;
-            _runTime        = _resume.runTime;
-            _waveIndex      = _resume.waveIndex;
-            _waveBudget     = Mathf.Max(1f, _resume.waveBudget);
+            _hasResume       = false;
+            _timer           = _resume.timer;
+            s_clearedThreat  = _resume.cleared;
+            s_collected      = _resume.collected;
+            _runTime         = _resume.runTime;
+            _waveIndex       = _resume.waveIndex;
+            _waveBudget      = Mathf.Max(1f, _resume.waveBudget);
+            _bossChapterSeen = _resume.bossChapter;
         }
 
         _formations = new[]
@@ -717,8 +725,15 @@ public class EnemySpawner : MonoBehaviour
     /// çarpanlarını üretmiyor, yalnızca bir LEVEL seçiyor.
     /// </summary>
     public int EquivalentLevel(float level)
-        => Mathf.Clamp(1 + Mathf.RoundToInt(level * campaignLevelsPerRamp),
-                       1, LevelCurve.Instance.totalLevels);
+        => Mathf.Clamp(RawEquivalentLevel(level), 1, LevelCurve.Instance.totalLevels);
+
+    /// <summary>
+    /// Denk level, kampanyanın son leveline KIRPILMADAN. Boss sınırı bunu
+    /// okur: kırpılmış değer 100'de durur ve bölüm 10'dan sonra bir daha hiç
+    /// sınır geçilmezdi.
+    /// </summary>
+    int RawEquivalentLevel(float level)
+        => Mathf.Max(1, 1 + Mathf.RoundToInt(level * campaignLevelsPerRamp));
 
     /// <summary>
     /// Rampanın ölçekleme çarpanları — doğrudan <see cref="LevelCurve"/>'den.

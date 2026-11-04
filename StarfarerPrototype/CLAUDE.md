@@ -2063,7 +2063,7 @@ da akmıyordu.
 
 Ölçü artık oyuncunun **temizlediği tehdit puanı**: kampanyanın dalga kurarken
 kullandığı para biriminin AYNISI (`ThreatBudget`). Kaleci öldürmek 20 puan,
-Swarm öldürmek 1 puan ilerletir; `threatPerRampLevel` (10) puan bir seviye eder.
+Swarm öldürmek 1 puan ilerletir; `threatPerRampLevel` (20) puan bir seviye eder.
 Yalnızca gerçek ölüm sayılır — ekrandan çıkarak kaybolan gemi oyuncunun
 kazanımı değildir. Sonuç kendini dengeler: takılan oyuncuda zorluk durur, hızlı
 temizleyende hızlı yükselir.
@@ -2193,17 +2193,32 @@ Farm etmek için bir süre olmalı — ama sınırsız olmamalı. Süre dolunca 
 sahada ne olursa olsun gelir, yani bir dalga en fazla `aralık + 15` saniye
 gecikebilir.
 
-**BOSS serbest modda da gelir.** Bütçe `bossMinBudget`i (40, ~32. dalga) aşınca
-dalgaya boss girebilir (`bossChance` 0.35, en fazla `maxBossesPerWave` 2). Boss
-BÜTÇEDEN ÖDENİR (tehdit değeri kadar), yani boss gelen dalgada refakat kadrosu
-kendiliğinden küçülür — boss dalganın üstüne eklenen bir bonus değil, içindeki
-en pahalı kalemdir. Bütçenin tamamını da yiyemez (1.5× pay şartı): yalnız gelen
-bir boss hedef bölme sınavı olmaktan çıkıp tek hedefli bir bekleyişe döner.
+**BOSS serbest modda BÖLÜM SINIRINDA gelir** (denge r16). Kampanyanın
+kuralının aynısı: rampanın denk leveli bir bölümün son levelini (10, 20, …)
+geçtiği ilk dalgada o bölümün boss'u gelir — ilk boss rampa ~6'da Nöbetçi,
+sonra her bölümde bir tane, bölüm 9'da iki Dreadnought, bölüm 10'dan sonra
+her bölüm boyunda bir Kovan Zihni. Boss BÜTÇEDEN ÖDENMEZ; dalganın normal
+kadrosu onun refakatidir. Geçilen sınır kayda girer (`FreeRunState.bossChapter`).
+
+Eskiden boss bütçe eşiğine (`bossMinBudget` 40) bağlıydı ve o eşik bütçenin
+dalga başına %10 bileşik büyüdüğü dönemde konmuştu (29. dalga, rampa ~22).
+Denge r1 bütçeyi toplanan kaynağa bağlayınca eşik güncellenmedi ve iki kadran
+gelir üzerinden kilitlendi: gelir tehdit başına sabit (~2 kaynak), 40 bütçe
+~2.600 kaynak, o kaynak ~1.300 temizlenmiş tehdit, yani rampa 60+ ve denk
+level 91+. **Ölçülen yedi oturumun yedisinde ilk boss Kovan Zihni'ydi**
+(level 100 statları: 4.890 HP, zırh 20, yedi hardpoint) ve oyuncu 40 saniye
+içinde öldü. Oyuncunun becerisinden bağımsız, yapısal bir sonuçtu.
 
 **Boss sahnedeyken yeni dalga GELMEZ** — tek istisna budur. Boss dövüşü zaten
 sahnenin tamamını istiyor; üstüne dalga bindirmek onu bir dövüş değil bir
-kalabalık yapardı. Boss'un bölümü rampanın denk geldiği kampanya levelinden
-türetilir (`BossShipData.CreateForChapter`).
+kalabalık yapardı. Boss'un statları kampanyadaki gibi bölümün son levelinden
+gelir (`BossShipData.CreateForChapter`).
+
+**Açık kalan:** rampanın denk leveli doğrusal ilerliyor (20 tehdit = 1 rampa,
+1 rampa = 1.5 level) ama kampanyanın birikimli tehdidi üstel. İlk 10 levelde
+ikisi örtüşüyor (~120 tehdit); level 50'de kampanya 1.900, serbest 670;
+level 100'de 29.000'e karşı 1.330. Yani geç bölümlerin boss'u serbest modda
+kampanyadakinden çok daha az güçle karşılanıyor. Ölçülüp karar verilecek.
 
 Dalga kadrosu formasyon düzeninde doğar; formasyon seçimi ve sıralama kampanyayla
 AYNI koddan gelir (`ChapterManager.PickFormation` / `SortByFormation`), doğurma
