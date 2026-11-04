@@ -352,7 +352,7 @@ public class EnemyTypeData : ScriptableObject
         // kinetik ×0.3 direncini yok sayıyordu: 5.6 dayanıklılık × 5.2 hasar.
         // Direnç primi +2 — bir silaha karşı neredeyse bağışık olmak, oyuncuyu
         // SİLAH DEĞİŞTİRMEYE zorlar; bu ayrı bir maliyettir.
-        d.threatScore   = 9;
+        d.threatScore   = 14;   // denge r19
         d.maxHP         = 80f;
         d.mass          = 5f;   d.enginePower   = 7.5f;
         d.bodyWidth     = 80;   d.bodyHeight    = 55;   d.sizeOrder = 3;
@@ -380,7 +380,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Shield";
         d.displayName   = "enemy.type.shield";
         d.role          = EnemyRole.Center;
-        d.threatScore   = 7;
+        d.threatScore   = 12;   // denge r19
         d.maxHP         = 50f;  d.maxShield     = 40f;
         d.mass          = 3f;   d.enginePower   = 6f;
         d.bodyWidth     = 70;   d.bodyHeight    = 50;   d.sizeOrder = 5;
@@ -408,7 +408,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Bomber";
         d.displayName   = "enemy.type.bomber";
         d.role          = EnemyRole.Flank;
-        d.threatScore   = 6;
+        d.threatScore   = 7;   // denge r19
         d.maxHP         = 10f;
         d.mass          = 2f;   d.enginePower   = 8f;
         d.bodyWidth     = 44;   d.bodyHeight    = 12;   d.sizeOrder = 6;
@@ -434,7 +434,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Interceptor";
         d.displayName   = "enemy.type.interceptor";
         d.role          = EnemyRole.Vanguard;
-        d.threatScore   = 4;
+        d.threatScore   = 6;   // denge r19
         d.maxHP         = 25f;
         d.mass          = 0.8f; d.enginePower   = 5.5f;
         d.bodyWidth     = 52;   d.bodyHeight    = 18;   d.sizeOrder = 8;
@@ -459,7 +459,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Artillery";
         d.displayName   = "enemy.type.artillery";
         d.role          = EnemyRole.Rear;
-        d.threatScore   = 10;
+        d.threatScore   = 26;   // denge r19
         d.maxHP         = 60f;
         d.armor         = 3f;
         d.mass          = 6f;   d.enginePower   = 6f;
@@ -485,7 +485,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Jammer";
         d.displayName   = "enemy.type.jammer";
         d.role          = EnemyRole.Center;
-        d.threatScore   = 10;
+        d.threatScore   = 24;   // denge r19
         d.maxHP         = 55f;  d.maxShield     = 30f;
         d.mass          = 3.5f; d.enginePower   = 6f;
         d.bodyWidth     = 66;   d.bodyHeight    = 52;   d.sizeOrder = 5;
@@ -516,7 +516,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Phantom";
         d.displayName   = "enemy.type.phantom";
         d.role          = EnemyRole.Flank;
-        d.threatScore   = 8;
+        d.threatScore   = 17;   // denge r19
         d.maxHP         = 45f;
         d.mass          = 1.6f; d.enginePower   = 5f;
         d.bodyWidth     = 58;   d.bodyHeight    = 30;   d.sizeOrder = 7;
@@ -541,7 +541,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Regenerator";
         d.displayName   = "enemy.type.regenerator";
         d.role          = EnemyRole.Rear;
-        d.threatScore   = 11;
+        d.threatScore   = 22;   // denge r19
         d.maxHP         = 90f;
         d.armor         = 4f;
         d.mass          = 5f;   d.enginePower   = 6f;
@@ -569,7 +569,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Leech";
         d.displayName   = "enemy.type.leech";
         d.role          = EnemyRole.Flank;
-        d.threatScore   = 7;
+        d.threatScore   = 11;   // denge r19
         d.maxHP         = 30f;
         d.mass          = 1.2f; d.enginePower   = 6.5f;
         d.bodyWidth     = 40;   d.bodyHeight    = 22;   d.sizeOrder = 7;
@@ -652,7 +652,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Splitter";
         d.displayName   = "enemy.type.splitter";
         d.role          = EnemyRole.Center;
-        d.threatScore   = 8;
+        d.threatScore   = 20;   // denge r19
         d.maxHP         = 70f;
         d.mass          = 3f;   d.enginePower   = 5f;
         d.bodyWidth     = 72;   d.bodyHeight    = 54;   d.sizeOrder = 5;
@@ -678,7 +678,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Juggernaut";
         d.displayName   = "enemy.type.juggernaut";
         d.role          = EnemyRole.Center;
-        d.threatScore   = 27;
+        d.threatScore   = 92;   // denge r19
         d.maxHP         = 200f;
         d.armor         = 12f;
         d.mass          = 10f;  d.enginePower   = 9f;
@@ -725,7 +725,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Bastion";
         d.displayName   = "enemy.type.bastion";
         d.role          = EnemyRole.Center;
-        d.threatScore   = 55;
+        d.threatScore   = 194;   // denge r19
         d.maxHP         = 400f;
         d.armor         = 20f;
         d.mass          = 14f;  d.enginePower   = 10f;
@@ -772,7 +772,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Warden";
         d.displayName   = "enemy.type.warden";
         d.role          = EnemyRole.Rear;
-        d.threatScore   = 8;
+        d.threatScore   = 9;   // denge r19
         d.maxHP         = 70f;
         d.armor         = 2f;
         SetSupportFlight(d);
@@ -806,7 +806,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "Conduit";
         d.displayName   = "enemy.type.conduit";
         d.role          = EnemyRole.Rear;
-        d.threatScore   = 8;
+        d.threatScore   = 9;   // denge r19
         d.maxHP         = 60f;
         SetSupportFlight(d);
         d.bodyWidth     = 64;   d.bodyHeight    = 56;   d.sizeOrder = 4;
@@ -842,7 +842,7 @@ public class EnemyTypeData : ScriptableObject
         d.name          = "BombRunner";
         d.displayName   = "enemy.type.bombRunner";
         d.role          = EnemyRole.Flank;
-        d.threatScore   = 13;
+        d.threatScore   = 41;   // denge r19
         d.maxHP         = 35f;
         d.mass          = 2f;   d.enginePower   = 5f;
         d.bodyWidth     = 65;   d.bodyHeight    = 45;   d.sizeOrder = 6;

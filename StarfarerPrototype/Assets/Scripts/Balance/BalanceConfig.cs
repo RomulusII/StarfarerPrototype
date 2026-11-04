@@ -216,7 +216,12 @@ public class BalanceConfig : ScriptableObject
     [Tooltip("Zırh (gövde HP) statının maliyet çarpanı. Onarım biriminin diğer " +
              "izleriyle aynı tabandan başlasaydı, doğrudan hayatta kalma satın " +
              "alan bir iz olarak açık ara en verimli yükseltme olurdu.")]
-    public float armorStatCostFactor = 3f;
+    public float armorStatCostFactor = 2f;   // denge r19: 3 → 2
+
+    [Tooltip("Gövde izinin etki çarpanı: bonus = taban × bu × (statStep^sv − 1). " +
+             "1.5 ile Sv10 gövdesi 200 → 2.693 (eskiden 1.862). Denge r19: ileri " +
+             "oyunda gemi çok hızlı ölüyordu.")]
+    public float hullBonusScale = 1.5f;
 
     [Tooltip("Zırh (isabet başına hasar düşümü, onarım biriminin 'plating' izi) " +
              "maliyet çarpanı. Gövde izinden ucuz: kalabalığa karşı güçlü ama ağır " +
@@ -374,10 +379,48 @@ public class BalanceConfig : ScriptableObject
         _instance = Instantiate(Instance);
     }
 
+    // ── Normal düşman gücü (denge r19) ────────────────────────────────────────
+
+    [Header("Normal Düşman Gücü (r19)")]
+    [Tooltip("Bölüm 1–3'te tanıtılan tiplerin (Swarm, Armored, Shield, Bariyer) " +
+             "hasar çarpanı. HP'leri değişmez.")]
+    public float earlyEnemyDamageMult = 2f;
+
+    [Tooltip("Bölüm 4+ tiplerinin HP (kalkan dahil) çarpanı.")]
+    public float lateEnemyHpMult = 2f;
+
+    [Tooltip("Bölüm 4+ tiplerinin hasar çarpanı.")]
+    public float lateEnemyDamageMult = 2f;
+
+    [Tooltip("Tehdit enflasyonu, bölüm başına. Tehdit puanları güçlenen statlardan " +
+             "yeniden hesaplanınca dalgadaki ortalama gemi maliyeti bu oranda arttı " +
+             "(bölüm havuzu, kompozisyon alfası 0.5 ile hesaplandı). Dalga bütçesi " +
+             "bununla ÇARPILIR — gemi SAYISI eskisi gibi kalır — ve normal düşmanın " +
+             "drop'u bununla BÖLÜNÜR — gelir eskisi gibi kalır. Boss primi etkilenmez.")]
+    public float[] threatInflationByChapter =
+        { 1.00f, 1.16f, 1.26f, 1.46f, 1.28f, 1.37f, 1.55f, 1.61f, 1.85f, 1.94f };
+
+    /// <summary>Bölüm 1–3'te tanıtılan tipler — yalnızca hasarları güçlendi.</summary>
+    public static bool IsEarlyType(string typeName)
+        => typeName == "Swarm" || typeName == "Armored" || typeName == "Shield" || typeName == "Barrier";
+
+    public float EnemyHpMult(string typeName)     => IsEarlyType(typeName) ? 1f : lateEnemyHpMult;
+    public float EnemyDamageMult(string typeName) => IsEarlyType(typeName) ? earlyEnemyDamageMult : lateEnemyDamageMult;
+
+    /// <summary>Kampanya levelinin tehdit enflasyonu (bölümünden).</summary>
+    public float ThreatInflation(int gameLevel)
+    {
+        if (threatInflationByChapter == null || threatInflationByChapter.Length == 0) return 1f;
+        int ch = Mathf.Clamp((Mathf.Max(1, gameLevel) - 1) / 10, 0, threatInflationByChapter.Length - 1);
+        return threatInflationByChapter[ch];
+    }
+
     // ── Hesaplar ──────────────────────────────────────────────────────────────
 
+    /// <summary>Levelin tehdit bütçesi — tehdit enflasyonuyla çarpılmış (r19).</summary>
     public float ThreatBudget(int gameLevel)
-        => baseThreatBudget * Mathf.Pow(budgetGrowth, Mathf.Max(0, gameLevel - 1));
+        => baseThreatBudget * Mathf.Pow(budgetGrowth, Mathf.Max(0, gameLevel - 1))
+         * ThreatInflation(gameLevel);
 
     public float DropPerThreat(int gameLevel)
         => baseDropPerThreat * Mathf.Pow(dropGrowth, Mathf.Max(0, gameLevel - 1));

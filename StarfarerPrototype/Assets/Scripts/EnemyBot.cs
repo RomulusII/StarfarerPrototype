@@ -1660,7 +1660,10 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         // Eskiden sabit ×4'tü; gelir bu yüzden yalnızca wave bütçesiyle büyüyordu
         // ve 100. levelde 125× düşman spawn etmek gerekirdi. Artık iki bileşen
         // ayrı: bütçe yavaş (×1.018/level), düşman başına değer hızlı (×1.031).
-        float perThreat   = BalanceConfig.Instance.DropPerThreat(GameProgress.CurrentLevel);
+        // Tehdit enflasyonuna bölünür (r19): puanlar büyüdü, gemi başına gelir
+        // eskisi gibi kalmalı — yoksa bütçe artışı geliri de katlardı
+        float perThreat   = BalanceConfig.Instance.DropPerThreat(GameProgress.CurrentLevel)
+                          / EnemySpawner.EconomyInflation;
         float total       = (data != null ? data.threatScore : 1) * perThreat;
         var   resType     = data != null ? data.debrisResourceType : ResourceType.RawMaterial;
         int   pieceCount  = Random.Range(2, 5);

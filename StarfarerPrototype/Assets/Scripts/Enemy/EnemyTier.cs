@@ -56,7 +56,10 @@ public static class EnemyTier
     /// Ağır tipler (taban tehdidi 20 ve üstü: Kaleci, Tabya) en fazla T2.
     /// Kaleci T4 1.000 HP ve 18 zırh ederdi — bir dalga değil bir duvar.
     /// </summary>
-    public const int HeavyThreat = 20;
+    // r19'da 20 → 50: tehdit puanları büyüyünce Obüs (26), Karıştırıcı (24),
+    // Onarıcı (22), Bölünen (20) ve Bomb Runner (41) eşiği aşıyordu. Ağır
+    // sınıf yine yalnızca Kaleci (92) ve Tabya (194).
+    public const int HeavyThreat = 50;
 
     public static int MaxTierFor(EnemyTypeData t)
         => t != null && t.threatScore >= HeavyThreat ? 2 : Max;

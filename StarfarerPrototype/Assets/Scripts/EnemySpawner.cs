@@ -174,8 +174,26 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     public static void ReportKill(EnemyTypeData data)
     {
-        if (data != null) s_clearedThreat += Mathf.Max(1, data.threatScore);
+        // Enflasyonla bölünür (r19): tehdit puanları büyüdü, rampanın hızı aynı kalsın
+        if (data != null) s_clearedThreat += Mathf.Max(1, data.threatScore) / s_freeInflation;
     }
+
+    /// <summary>
+    /// Serbest koşunun o anki tehdit enflasyonu (rampanın denk levelinin
+    /// bölümünden, bkz. BalanceConfig.threatInflationByChapter). Serbest koşu
+    /// yokken 1. Dalga başında güncellenir.
+    /// </summary>
+    static float s_freeInflation = 1f;
+
+    /// <summary>
+    /// Normal düşman drop'unun bölüneceği enflasyon — kampanyada levelden,
+    /// serbest koşuda rampadan.
+    /// </summary>
+    public static float EconomyInflation
+        => s_freeRunActive ? s_freeInflation
+                           : BalanceConfig.Instance.ThreatInflation(GameProgress.CurrentLevel);
+
+    static bool s_freeRunActive;
 
     /// <summary>Serbest modun anlık zorluk seviyesi — temizlenen tehditten türer.</summary>
     public float RampLevel =>
@@ -300,13 +318,19 @@ public class EnemySpawner : MonoBehaviour
         // kopya kendi skin'ini bulamaz ve sessizce dikdörtgene döner.
         d.name = src.name;
 
-        d.maxHP         = src.maxHP         * s.hp;
-        d.maxShield     = src.maxShield     * s.hp;
+        // Normal düşman gücü (denge r19): tipin tanıtıldığı bölüme göre. Boss
+        // bu yoldan geçmez. Tier çarpanı veride zaten var (EnemyTier.Apply).
+        var   cfg  = BalanceConfig.Instance;
+        float hpM  = s.hp     * cfg.EnemyHpMult(src.name);
+        float dmgM = s.damage * cfg.EnemyDamageMult(src.name);
+
+        d.maxHP         = src.maxHP         * hpM;
+        d.maxShield     = src.maxShield     * hpM;
         // Şarj hızı kalkanla AYNI çarpanı alır: yoksa geç levellerde kalkan
         // 10 katına çıkarken doldurma süresi de 10 katına çıkar ve "boşalt,
         // pencereyi kullan" mekaniği tek seferlik bir olaya dönerdi.
-        d.shieldRechargeRate = src.shieldRechargeRate * s.hp;
-        d.fireDamage    = src.fireDamage    * s.damage;
+        d.shieldRechargeRate = src.shieldRechargeRate * hpM;
+        d.fireDamage    = src.fireDamage    * dmgM;
         d.evasionAngle  = src.evasionAngle  * s.evasion;
         d.escapeAngle   = src.escapeAngle   * s.evasion;
 
@@ -320,6 +344,9 @@ public class EnemySpawner : MonoBehaviour
 
     void Awake()
     {
+        // Statikler sahne yeniden yüklenince sızmasın (serbest → kampanya)
+        s_freeRunActive = false;
+        s_freeInflation = 1f;
         _defaultPool = new[]
         {
             EnemyTypeData.CreateSwarm(),
@@ -369,7 +396,8 @@ public class EnemySpawner : MonoBehaviour
     /// </summary>
     void Update()
     {
-        if (!debugFreeSpawn) { _freeRunning = false; return; }
+        if (!debugFreeSpawn) { _freeRunning = false; s_freeRunActive = false; return; }
+        s_freeRunActive = true;
 
         if (!_freeRunning) { _freeRunning = true; BeginFreeRun(); }
 
@@ -465,9 +493,10 @@ public class EnemySpawner : MonoBehaviour
         // yani geç kalan bir oyuncu bir daha asla yakalayamayacağı bir eğrinin
         // altında kalmaz.
         _waveIndex++;
+        RefreshFreeInflation();
         _waveBudget = _waveIndex == 1
             ? Mathf.Max(startWaveBudget, secondWaveBudget)
-            : Mathf.Max(secondWaveBudget, BudgetFor(PowerLevel));
+            : Mathf.Max(secondWaveBudget, BudgetFor(PowerLevel) * s_freeInflation);
     }
 
     /// <summary>
@@ -655,6 +684,8 @@ public class EnemySpawner : MonoBehaviour
         _hasResume = true;
         BeginFreeRun();
         _freeRunning = true;
+        s_freeRunActive = true;
+        RefreshFreeInflation();   // temizlenen tehdit kayıttan geldi
 
         var asteroids = FindFirstObjectByType<AsteroidSpawner>();
         if (asteroids != null) asteroids.RestoreState(field);
@@ -718,7 +749,13 @@ public class EnemySpawner : MonoBehaviour
     float CurrentInterval => _waveIndex <= 1 ? openingInterval : waveInterval;
 
     /// <summary>Bu seviyede açık olan max tehdit puanı — tipler buna göre kilitlenir.</summary>
-    float ThreatCapAt(float level) => 1f + level * threatPerLevel;
+    // Enflasyonla çarpılır (r19): tip kilidi ve valf tehdit puanıyla ölçülüyor,
+    // puanlar büyüyünce ikisi de aynı oranda gevşemeli
+    float ThreatCapAt(float level) => (1f + level * threatPerLevel) * s_freeInflation;
+
+    /// <summary>Rampanın denk levelinin bölümünden enflasyonu tazeler.</summary>
+    void RefreshFreeInflation()
+        => s_freeInflation = BalanceConfig.Instance.ThreatInflation(EquivalentLevel(RampLevel));
 
     /// <summary>
     /// Serbest modun bu andaki kampanya levelİ karşılığı. Rampa artık kendi

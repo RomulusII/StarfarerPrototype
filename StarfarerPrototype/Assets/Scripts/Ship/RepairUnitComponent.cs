@@ -75,8 +75,17 @@ public class RepairUnitComponent : ShipComponentBase
     /// değer üretirdi ve tek doğru oyun "hepsini onarım birimiyle doldur"
     /// olurdu. Toplamsal olunca ikinci birim aynı miktarı ekler, fazlası değil.
     /// </summary>
-    public float HullBonus(float baseHull)
-        => baseHull * (BalanceConfig.Instance.StatMultiplier(GetStatLevel(ArmorKey)) - 1f);
+    public float HullBonus(float baseHull) => HullBonusAt(baseHull, GetStatLevel(ArmorKey));
+
+    /// <summary>
+    /// Verilen seviyede gövde bonusu. Etki ×1.5 (<c>hullBonusScale</c>, denge
+    /// r19): ileri oyunda gemi çok hızlı ölüyordu.
+    /// </summary>
+    public static float HullBonusAt(float baseHull, int level)
+    {
+        var cfg = BalanceConfig.Instance;
+        return baseHull * cfg.hullBonusScale * (cfg.StatMultiplier(level) - 1f);
+    }
 
     /// <summary>Sahnedeki tüm onarım birimlerinin gövde bonusunu toplayıp gemiye uygular.</summary>
     public static void RefreshHullArmor()

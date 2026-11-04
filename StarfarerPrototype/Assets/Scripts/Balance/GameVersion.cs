@@ -135,6 +135,14 @@ public static class GameVersion
     ///  18 — ANA SİLAH YÜKSELTMESİ YARI FİYAT. Stat tabanı lazer 55 → 28,
     ///       raylı 45 → 23, plazma 60 → 30. Ana silah DPS'i ve harcama dağılımı
     ///       önceki revizyonlarla kıyaslanamaz.
+    ///  19 — NORMAL DÜŞMAN GÜÇLENDİ, GÖVDE İZİ GÜÇLENDİ. Bölüm 1–3 tipleri
+    ///       hasar ×2; bölüm 4+ tipleri HP ×2 ve hasar ×2 (boss hariç). Tehdit
+    ///       puanları formülden yeniden hesaplandı; dalga bütçesi bölüm başına
+    ///       tehdit enflasyonuyla çarpılır (1.00 → 1.94, gemi sayısı korunur),
+    ///       normal düşman drop'u aynı oranda bölünür (gelir korunur). Gövde izi
+    ///       etkisi ×1.5, maliyet çarpanı 3 → 2. Ağır tier eşiği 20 → 50.
+    ///       Düşman HP/hasar, tehdit ve gelir verisi önceki revizyonlarla
+    ///       kıyaslanamaz.
     /// </summary>
-    public const int Denge = 18;
+    public const int Denge = 19;
 }

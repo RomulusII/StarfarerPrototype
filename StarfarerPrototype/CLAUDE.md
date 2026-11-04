@@ -267,6 +267,15 @@ onu paylaşıyor — iki kopya zamanla birbirinden sapardı ve bu hata tam olara
 **Boss kalkanı hâlâ yalnızca görsel** — vurulabilir değil; `BubbleShield.owner`
 `EnemyBot` tipinde olduğu için collider'ı da ortak hâle getirmek ayrı bir iş.
 
+**Boss gövdesinin hitbox'ı GÖRÜNEN SİLUETTİR** (`BossShip.FitColliderToBody`):
+paylaşılan gövde sprite'ının fizik şekli, gövdeye uygulanan aynı ölçekle kökte
+bir `PolygonCollider2D`. Eskiden sınırlayıcı kutuydu (bodyWidth × bodyHeight) ve
+sprite o tuvalin yalnızca %88 × %64'ünü dolduruyor — gövdenin üstündeki ve
+altındaki boşluk da vuruluyordu (Obüs Hattı'nda fark edildi, onda menzilden
+dövüldüğü için ıskalar belirgin). Ölçülen (bölüm 1): kutu 2.06 × 1.03, siluet
+2.04 × 0.70. Bütün boss'lar aynı sprite'ı paylaştığı için hepsi düzeldi —
+vurmak hepsinde biraz zorlaştı. Hardpoint'lerin kendi collider'ları değişmedi.
+
 **Her iki kalkan da çarpma hilali gösterir** — ana gemidekinin aynısı
 (`ShieldEffect`). `ShieldEffect.Spawn` artık yarıçap, renk ve yay genişliği
 alıyor; hilal dokusu genişliğe göre önbelleklenir.
@@ -416,6 +425,21 @@ Mermili turretlere ceza YAZILMADI: iki taraflı bir model tüm dengeyi kaydırı
 oysa çözülmek istenen tek şey ışının rolünü bulmasıydı. Enerji turretinin
 uzmanlaşmamış hâli de `WeaponType.Laser` hasarı verir ama MERMİ atar — ona hız
 tercihi tanınmadı.
+
+### Lazer Görünümü — Renk Hasar Seviyesinden
+
+**Oyuncu ışınının rengi silahın HASAR stat seviyesinden gelir** ve ışık tayfını
+izler: Sv0 kırmızı → ~Sv2 sarı → ~Sv4 yeşil → ~Sv8.5 mavi → Sv10 mor
+(`LaserBeam.SpectrumColor`, ton 0 → 0.78 doğrusal, doygunluk 0.85). Ana lazer
+seviyeyi `ShipLoadout.GetWeaponStatLevel`'dan, lazer turreti kendi `damage`
+izinden alır; kayıttan kurulan turret ışını rengi sahibinden yeniden türetir.
+Düşman lazeri turuncu kalır. Çarpma kıvılcımı ışının renginde (%25 beyaza çekik).
+
+**Etrafında titreşen bir hale var:** çekirdeğin (0.05 → 0.02) altında ayrı bir
+şerit (0.22 → 0.10), aynı renkte, tepe alfa 0.14, enine yumuşak kenarlı doku.
+Genişliği ve parlaklığı Perlin gürültüsüyle 9 Hz'te kıpırdar; süre GERÇEK
+zamandır — oyun hızı 10x'te titreme cızırtıya dönmesin. Görseldir, kayda girmez.
+**Oyunda denenmedi.**
 
 Lazer turretinin hasarı da 12 → **26** çıkarıldı (efektif 2.0 → 4.33 DPS).
 Eski değerin gerekçesi "ışın hiç ıskalamaz, çarpanı 3.0" idi; o çarpan hiçbir
@@ -642,6 +666,48 @@ Defence'li bir oyuncu için çok daha ucuz. Ölçülüp elle düşürülebilir.
 Bir dalga bütçesi 27'ye ancak çok geç ulaşır, ama bölüm 10'un tanıtılan tipi
 olduğu için `guaranteedType` onu her levelde sahneye koyar.
 
+### Normal Düşman Gücü — Denge r19
+
+**Boss ile normal gemi arasındaki uçurum daraltıldı.** Ölçülmeden önceki
+gözlem (oyuncudan): oyundaki tek zorlayıcı faktör boss'lardı; normal gemiler
+çok hızlı ölüyor ve hasar veremiyordu.
+
+| Tip grubu | HP | Hasar |
+|---|---|---|
+| Bölüm 1–3'te tanıtılanlar (Swarm, Armored, Shield, Bariyer) | ×1 | **×2** |
+| Bölüm 4+ tanıtılanlar (diğer 13 tip) | **×2** | **×2** |
+| Boss ve hardpoint'ler | ×1 | ×1 |
+
+Çarpanlar `BalanceConfig` ("Normal Düşman Gücü"), uygulandıkları yer tek inşa
+yolu (`EnemySpawner.ApplyScaling`) — tipin fabrika değerleri değişmedi, yani
+aşağıdaki tehdit tablosunun "dayanıklılık / DPS" sütunları ESKİ statları
+gösterir. Boss dronları da bu yoldan geçtiği için güçlendi.
+
+**Tehdit puanları formülden yeniden hesaplandı** (aynı referans: eski Swarm = 1):
+Swarm 1, Avcı 6, Bomber 7, Bariyer 7, Muhafız/Besleyici 9, Sülük 11, Shield 12,
+Armored 14, Hayalet 17, Bölünen 20, Onarıcı 22, Karıştırıcı 24, Obüs 26,
+Bomb Runner 41, Kaleci 92, Tabya 194. (Aşağıdaki tablo r18 öncesidir.)
+
+**Tehdit enflasyonu** (`threatInflationByChapter`): puanlar büyüyünce dalgadaki
+ortalama gemi maliyeti bölüm havuzuna göre şu oranda arttı (kompozisyon alfası
+0.5 ile hesaplandı):
+
+| Bölüm | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Enflasyon | 1.00 | 1.16 | 1.26 | 1.46 | 1.28 | 1.37 | 1.55 | 1.61 | 1.85 | 1.94 |
+
+- Dalga bütçesi bununla **çarpılır** (`ThreatBudget`) → gemi SAYISI eskisi gibi.
+- Normal düşmanın drop'u bununla **bölünür** (`EnemyBot`, `EnemySpawner.EconomyInflation`)
+  → gelir eskisi gibi. Bölünmeseydi bütçe artışı geliri de katlar, oyuncu da
+  aynı oranda güçlenir ve zorluk artışının yarısı kaybolurdu.
+- Boss primi etkilenmez (boss güçlenmedi).
+- **Serbest mod:** enflasyon rampanın denk levelinin bölümünden. Bütçe ve
+  tehdit tavanı (tip kilidi + valf) onunla çarpılır, rampaya sayılan
+  temizlenen tehdit ona bölünür — rampanın hızı aynı kalır.
+- **Açık:** serbest modda tip kilidi `tehdit ≤ tavan` ile açılıyor; puanların
+  bir kısmı enflasyondan hızlı büyüdü (Obüs 10 → 26, tavan en fazla ×1.94),
+  yani bu tipler serbest modda eskisinden geç açılır.
+
 ### Zırhlı Tipler — Tabya ve Muhafız
 
 Levelden gelen taban zırh kaldırıldığında (bkz. "Düz Düşman Statı") zırh
@@ -713,7 +779,7 @@ dayanıklılık, hasar ve zırh. Sahibi `EnemyTier`.
 | Tier **kendi tehdit puanını** taşır | Dalga bütçesinden gücü kadar yer yer (daha az gemi), enkaz tehditten türediği için gücüyle orantılı düşer — ayrı bir kural gerekmedi. "Düz düşman statı" kararıyla çelişmez: o karar gizli sertleşmeye karşıydı, tier hem görünür hem dürüst fiyatlı |
 | Tehdit çarpanı **kağıt tahmini** | Formül Swarm/Avcı/Armored için elle uygulanıp ortalandı. `enemy_spawn` / `enemy_death` `tier` taşır — ölçünce tip başına düzeltilir |
 | Zırh eki **küçük** (+1/+3/+6) | Swarm T4'e +9, başlangıç topunu atış başına 1'e düşürüp gemiyi ölümsüz yapardı |
-| **Ağır tipler** (taban tehdit ≥ 20: Kaleci, Tabya) en fazla **T2** | Kaleci T4 1.000 HP, 18 zırh — dalga değil duvar |
+| **Ağır tipler** (taban tehdit ≥ 50 — r19'da 20'den; Kaleci, Tabya) en fazla **T2** | Kaleci T4 1.000 HP, 18 zırh — dalga değil duvar |
 | **Boss ve boss dronları** tier almaz | Boss kendi eğrisiyle büyüyor |
 | Destek gemileri ve Bariyer için **ayrı kural yok** | Silahsızlar, hasar çarpanı boşa düşer; aura gücü çarpılmaz — yalnızca HP ve zırh büyür |
 | Tier **tip seçildikten SONRA** zarla atılır | Havuza ayrı tip olarak girselerdi dağılımları kompozisyon alfasına karışır, ayarlanamazdı. Tier kalan bütçeye sığmazsa alt tier'a iner |
@@ -974,7 +1040,9 @@ işi ve zırh aynı slotta tamir hızıyla rekabet ediyor — "daha çok HP" ile
 daha hızlı geri kazan" arasında gerçek bir seçim doğuyor. Bonuslar **toplanır**,
 çarpılmaz (`base × (1.25^sv − 1)` her birim için ayrı ayrı): çarpılsaydı ikinci
 onarım birimi birincinin katı kadar değer üretir ve tek doğru oyun "hepsini
-onarım birimiyle doldur" olurdu. Maliyet çarpanı **×3** — doğrudan hayatta kalma
+onarım birimiyle doldur" olurdu. **Denge r19:** etki ×1.5 (`hullBonusScale`, Sv10
+gövdesi 200 → 2.693; eskiden 1.862) ve maliyet çarpanı ×3 → **×2** — ileri oyunda
+gemi çok hızlı ölüyordu. Eski gerekçe: doğrudan hayatta kalma
 satın alan bir iz, diğerleriyle aynı tabandan başlamamalı.
 
 **Zırh — onarım biriminin ikinci izi** (`plating`, denge r10). Gövdeye gelen
@@ -1048,7 +1116,7 @@ hâlâ çok daha hızlı büyür; istenen buydu.
 | Silah hasar (raylı, r18'de yarıya indi) | 23 | 23 | 170 | 2.085 | 5.258 |
 | Kalkan (kristal) | 68 | 68 | 504 | **6.164** | 15.542 |
 | Jeneratör üretim | 98 | 98 | 726 | 8.883 | 22.400 |
-| Onarım → **Gövde** (×3) | 83 | 249 | 1.846 | 22.571 | 56.915 |
+| Onarım → **Gövde** (×2, r19) | 83 | 166 | 1.231 | 15.047 | 37.943 |
 
 Referans: Lv100'de bir levelin geliri ~2.070. Yani son stat seviyesi geç bir
 levelin 1.5–3 katı gelir eder; zırhın sonu kasten ulaşılamaz bir anıt.
@@ -1354,6 +1422,13 @@ savaşçının onu görmezden gelmesi için sebep yok.
   - Alarm, tarama ve kaçış sayaçları kayda girer (`CollectorState`).
   - **Oyunda denenmedi.** Sayılar tahmin; kaçışın gerçekten isabet önleyip
     önlemediği ölçülmedi.
+- **HP barı** (`HealthBar`, ince: 0.3 × 0.04) — HP tamken gizli.
+- **Hangarda tamir:** hangara 1.5 birim yakınken saniyede maks. HP'nin %10'u
+  (sıfırdan 10 sn), enerji harcamaz. **HP %50'nin altına düşen toplayıcı işi
+  bırakır**, kargosuyla hangara döner, boşaltır ve tam dolana kadar hangarın
+  yanında bekler (`Phase.Repairing`, enum'un SONUNA eklendi — kayda int yazılır).
+  Yalnızca "dönerken tamir" yetmezdi: enkaz varken toplayıcı hangarda hiç
+  beklemiyor, boşaltır boşaltmaz yeniden çıkıyordu.
 
 **Geminin kendi kristal ambarı 50 → 100.** Kristal metalden çok daha yavaş
 akıyor: yalnızca kalkanlı düşmanlardan ve asteroitlerin %12'sinden geliyor.

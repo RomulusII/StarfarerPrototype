@@ -1124,8 +1124,12 @@ public class UpgradeUI : MonoBehaviour
                 var ship = _loadout != null ? _loadout.GetComponent<PlayerShip>() : null;
                 if (ship != null)
                 {
+                    // Önizleme açıkça hesaplanır: bonus Sv0'da 0, "mevcut × adım"
+                    // kalıbı ilk seviyeyi +0 gösterirdi
+                    int armorLvl = ru.GetStatLevel(RepairUnitComponent.ArmorKey);
                     sb.AppendLine(DeltaLine(Loc.T("detail.armorBonus"), ru.HullBonus(ship.baseMaxHullHP),
-                                            RepairUnitComponent.ArmorKey, false));
+                                            RepairUnitComponent.ArmorKey, false,
+                                            RepairUnitComponent.HullBonusAt(ship.baseMaxHullHP, armorLvl + 1)));
                     sb.AppendLine(Loc.T("detail.shipHp", ship.currentHullHP, ship.maxHullHP));
                 }
                 break;
