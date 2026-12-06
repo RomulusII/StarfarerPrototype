@@ -260,12 +260,15 @@ const sounds = {
 
   // ---- Çarpmalar (her mermi) — renk gibi ses de ÇARPILANI anlatır ----
 
+  // Gövde: kuru "tak" — mermi taşa çarpar gibi. Metal çınlaması (modal) YOK:
+  // kulakta müzik aleti gibi duyuluyordu. Kayadan farkı daha kısa ve parlak.
   hit_hull: { variants: 4, gen: r => {
-    const d = J(r, 0.13, 0.1), n = N(d);
-    const c = env(hp(noise(N(0.02), r), 2000), { dec: 0.02 });
-    const m = clank(r, J(r, 900, 0.15), d, 4);
-    const t = env(osc(N(0.06), "sine", sweep(250, 90, 0.06)), { dec: 0.06 });
-    return mix(n, [c, 0.6], [m, 0.7], [t, 0.4]);
+    const d = J(r, 0.09, 0.12), n = N(d);
+    const c = env(hp(noise(N(0.012), r), J(r, 2500, 0.15)), { dec: 0.012, curve: 1.5 });
+    const g = env(bp(crackle(n, r, J(r, 1400, 0.15), { tail: 28 }), J(r, 2200, 0.15), 0.8), { dec: d, curve: 2 });
+    const b = env(bp(noise(n, r, "pink"), J(r, 700, 0.15), 1.1), { dec: d * 0.55, curve: 1.8 });
+    const t = env(lp(noise(N(0.04), r, "brown"), 260), { dec: 0.04 });
+    return drive(mix(n, [c, 0.7], [g, 0.6], [b, 0.6], [t, 0.5]), 1.6);
   }},
 
   hit_shield: { variants: 4, gen: r => {
@@ -295,9 +298,10 @@ const sounds = {
   player_hull_hit: { variants: 4, gen: r => {
     const d = J(r, 0.35, 0.1), n = N(d);
     const t = env(osc(n, "sine", sweep(J(r, 95, 0.1), 42, d * 0.7)), { dec: d, curve: 1.7 });
-    const m = clank(r, J(r, 310, 0.12), d, 4);
+    // Metal çınlaması yok (bkz. hit_hull): gümlemenin üstünde taş kırılması.
+    const g = env(lp(crackle(n, r, J(r, 700, 0.15), { tail: 40 }), 2400), { dec: d * 0.6, curve: 1.6 });
     const ns = env(lp(noise(n, r), 1500), { dec: d * 0.5 });
-    return drive(mix(n, [t, 1], [m, 0.5], [ns, 0.4]), 2);
+    return drive(mix(n, [t, 1], [g, 0.5], [ns, 0.4]), 2);
   }},
 
   player_shield_hit: { variants: 4, gen: r => {

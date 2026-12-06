@@ -3402,6 +3402,11 @@ fona dönüşürdü. Onun yerine üç vurgu var:
   gibi ("vuiiiy") duyuluyordu. Şimdi ortak `passby`: yalnızca gürültü, merkezi
   çıkıp inen geniş bant (Q 0.6–0.9) + kahverengi uğultu — rüzgâr, geçen uçak.
   Boss gelişi (derin korna) bu kuralın dışında, beğenildi.
+- Gövde isabetinde **metal çınlaması yok.** `clank` (uyumsuz modal tınlama)
+  tepe/ortalama 107× ile neredeyse bir notaydı, "müzik aleti" gibi duyuluyordu.
+  `hit_hull` artık kuru "tak": tıklama + taş çıtırtısı + gümleme (~0.09 sn),
+  kayadan kısa ve parlak. `player_hull_hit` de aynı. `clank` yalnızca boss
+  topunda kaldı.
 
 ### Arayüz
 
