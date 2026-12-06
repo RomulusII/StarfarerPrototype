@@ -980,6 +980,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
             ? ((Vector2)_playerShip.transform.position - (Vector2)transform.position).normalized
             : Vector2.left;
         bomb.SetDirection(dir);
+        Sfx.Play(SfxId.EnBombDrop, transform.position);
     }
 
     // ── Ateş etme ─────────────────────────────────────────────────────────────
@@ -1046,6 +1047,13 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
             eb.damage = data.fireDamage;
             eb.speed  = data.bulletSpeed;
             eb.SetDirection(dir);
+
+            Sfx.Play(data.weaponKind switch
+            {
+                EnemyWeaponKind.Cannon => SfxId.EnCannon,
+                EnemyWeaponKind.Rocket => SfxId.EnRocket,
+                _                      => SfxId.EnKinetic,
+            }, spawnPos);
         }
 
         _fireFlash = true;
@@ -1075,6 +1083,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         beam.hitsPlayer      = true;
         beam.maxRange        = data.fireRange + 2f;
         beam.Init();
+        Sfx.Play(SfxId.EnLaser, transform.position);
     }
 
     ShipComponentBase PickComponentTarget()
@@ -1097,6 +1106,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         eb.speed         = data.bulletSpeed;
         eb.bypassShields = true;
         eb.SetDirection(dir);
+        Sfx.Play(SfxId.EnKinetic, transform.position);
     }
 
     void FireAtComponent()
@@ -1114,6 +1124,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         eb.damage          = data.fireDamage;
         eb.speed           = data.bulletSpeed;
         eb.targetComponent = target;
+        Sfx.Play(SfxId.EnComponent, transform.position);
     }
 
     // ── Teşhis / HUD erişimi ──────────────────────────────────────────────────
@@ -1650,11 +1661,28 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         if (_healthBar != null) _healthBar.currentShield = _shieldHP;
     }
 
+    /// <summary>
+    /// Patlamanın boyu GÖVDEDEN türer, görseldeki gibi (DeathEffect de gövde
+    /// ölçüsünü alıyor). Ölçü √(en × boy) piksel: Swarm (44×12) 23, Armored
+    /// (80×55) 66. Sınıf içinde size ince ayarı verir, sınıflar ayrı dosyadır —
+    /// tek bir dosyayı perdeyle büyütmek küçük patlamayı yalnızca pesleştirirdi.
+    /// </summary>
+    void PlayDeathSound()
+    {
+        float px = Mathf.Sqrt(data.bodyWidth * data.bodyHeight);
+        SfxId id = px < 33f ? SfxId.ExpSmall : px < 50f ? SfxId.ExpMedium : SfxId.ExpLarge;
+        float size = px < 33f ? px / 28f : px < 50f ? px / 42f : px / 62f;
+        Sfx.Play(id, transform.position, size);
+    }
+
     void SpawnDebris()
     {
         // Parçalanma görsel efekti
         if (data != null)
+        {
             DeathEffect.Spawn(transform.position, data.bodyColor, data.bodyWidth, data.bodyHeight);
+            PlayDeathSound();
+        }
 
         // Toplam miktar = tehdit puanı × levelin drop oranı.
         // Eskiden sabit ×4'tü; gelir bu yüzden yalnızca wave bütçesiyle büyüyordu

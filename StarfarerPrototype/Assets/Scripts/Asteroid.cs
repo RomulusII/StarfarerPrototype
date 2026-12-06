@@ -225,6 +225,7 @@ public class Asteroid : MonoBehaviour, ITurretTarget
     void Shatter()
     {
         DeathEffect.Spawn(transform.position, RockColor, PxFor(size), PxFor(size));
+        Sfx.Play(SfxId.ExpAsteroid, transform.position, SoundSize());
 
         if (size == Size.Small)
         {
@@ -308,8 +309,12 @@ public class Asteroid : MonoBehaviour, ITurretTarget
         HitEffect.SpawnImpact(transform.position, Velocity.normalized,
                               ship.transform.position, surface, dmg);
         DeathEffect.Spawn(transform.position, RockColor, PxFor(size), PxFor(size));
+        Sfx.Play(SfxId.ExpAsteroid, transform.position, SoundSize());
         Destroy(gameObject);
     }
+
+    /// <summary>Parçalanma sesinin büyüklüğü — iri kaya gür ve pes, kırıntı cılız.</summary>
+    float SoundSize() => size == Size.Large ? 1.4f : size == Size.Medium ? 1f : 0.65f;
 
     // ── Boyut tabloları ───────────────────────────────────────────────────────
 

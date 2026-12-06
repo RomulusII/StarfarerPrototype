@@ -117,6 +117,7 @@ public class BoostHUD : MonoBehaviour
 
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.onClick.AddListener(() => Sfx.Ui(SfxId.UiMenu));   // oyun yönetimi: boost, nişan, YÜKSELT
         btn.onClick.AddListener(onClick);
 
         var rect = (RectTransform)go.transform;

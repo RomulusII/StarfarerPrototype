@@ -151,6 +151,11 @@ public class ShipBrain : MonoBehaviour
             // "bu tip önce sağa, sonra sola kırar" kalıbını öğrenebilsin.
             _escapeSide   = -_escapeSide;
             _escapeOffset = escapeAngle * _escapeSide;
+
+            // Kaçış itkisinin sesi SEYREK: her kaçışta değil, üçte bir ve
+            // yalnızca kamera görüyorsa; bütün gemiler tek aralığı paylaşır
+            // (SfxTable, 1.8 sn). Motor sesi bir fon değil ara sıra bir vurgu.
+            if (Sfx.Chance(0.35f)) Sfx.Play(SfxId.MoveEvade, transform.position);
         }
     }
 

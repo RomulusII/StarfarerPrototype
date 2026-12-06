@@ -82,6 +82,8 @@ public class Bomb : MonoBehaviour, ITurretTarget
         if (hp > 0f) return;
 
         DamageSource.MunitionDestroyed();
+        // Havada vuruldu: hasar vermeden sönen küçük patlama
+        Sfx.Play(SfxId.ExpSmall, transform.position, size: 0.6f);
         Destroy(gameObject);
     }
 
@@ -109,6 +111,7 @@ public class Bomb : MonoBehaviour, ITurretTarget
             HitEffect.SpawnImpact(transform.position, _dir, ship.transform.position,
                                   onShield ? ImpactSurface.Shield : ImpactSurface.Hull,
                                   damage);
+            Sfx.Play(SfxId.ExpBomb, transform.position);
             Destroy(gameObject);
             return;
         }
@@ -119,6 +122,7 @@ public class Bomb : MonoBehaviour, ITurretTarget
             collector.TakeDamage(damage);
             HitEffect.SpawnImpact(transform.position, _dir, other.transform.position,
                                   ImpactSurface.Hull, damage);
+            Sfx.Play(SfxId.ExpBomb, transform.position);
             Destroy(gameObject);
         }
     }

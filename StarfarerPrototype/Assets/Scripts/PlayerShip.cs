@@ -182,12 +182,14 @@ public class PlayerShip : MonoBehaviour
     public void TakeDamage(float amount, bool bypassShields = false, float beamDps = 0f)
     {
         float remaining;
+        float shieldBefore = 0f;
         if (bypassShields)
         {
             remaining = amount;
         }
         else
         {
+            shieldBefore = ShieldGeneratorComponent.GetTotalShield();
             remaining = ShieldGeneratorComponent.AbsorbDamageAll(amount);
             foreach (var sg in FindObjectsByType<ShieldGeneratorComponent>(FindObjectsSortMode.None))
                 sg.NotifyDamageTaken();
@@ -210,6 +212,8 @@ public class PlayerShip : MonoBehaviour
         if (_healthBar != null)
             _healthBar.currentHealth = currentHullHP;
 
+        PlayHitSounds(amount - preArmor, hullBefore - currentHullHP, shieldBefore);
+
         // Ölüm sebebi dağılımı: gelen hasarın ne kadarını kalkan yuttu, ne kadarı
         // gövdeye geçti. Bir tipin toplam hasar payı %30'u aşıyorsa o tipin
         // fiyatı yanlış demektir — tehdit puanının ikinci bileşeni budur.
@@ -224,6 +228,22 @@ public class PlayerShip : MonoBehaviour
                   .Bool("bypass", bypassShields)
                   .Num("kalanHP", currentHullHP)
                   .End();
+    }
+
+    /// <summary>
+    /// Kendi gemine gelen isabet, genel çarpma sesinin ÜSTÜNE kendi sesini
+    /// çalar: oyuncunun en çok geri bildirime ihtiyaç duyduğu an hasar aldığı
+    /// andır (bkz. "Çarpma Efektleri"). Kalkan ile gövde ayrı seslerdir;
+    /// kalkanın bu vuruşla sıfıra düşmesi ayrıca bir uyarıdır. Işınlar her
+    /// karede buradan geçer — sıklığı SfxTable'ın aralığı keser.
+    /// </summary>
+    void PlayHitSounds(float toShield, float toHull, float shieldBefore)
+    {
+        Vector2 at = transform.position;
+        if (toHull > 0.01f)   Sfx.Play(SfxId.PlayerHullHit, at, size: Mathf.Clamp(0.8f + toHull * 0.01f, 0.8f, 1.4f));
+        if (toShield > 0.01f) Sfx.Play(SfxId.PlayerShieldHit, at);
+        if (shieldBefore > 0f && ShieldGeneratorComponent.GetTotalShield() <= 0f)
+            Sfx.Play(SfxId.PlayerShieldDown, at);
     }
 
     public MountSlot GetRandomOperationalSlot()

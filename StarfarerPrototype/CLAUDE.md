@@ -2773,6 +2773,9 @@ bırakıldı.
 | ComponentStats.cs | Komponent sayaçları (hasar, isabet, emilen, üretilen…) + `DamageSource` hasar kaynağı kapsamı |
 | EnergyBar.cs | Üst HUD şeridi: enerji + metal + kristal barları ve uyarı satırı |
 | HitEffect.cs | Çarpma kıvılcımlarının tek giriş noktası (`SpawnImpact`) + DeathEffect |
+| Audio/Sfx.cs | Ses efektlerinin tek giriş noktası (`Play` / `Ui` / `StartLoop`) + ses düzeyi ayarı |
+| Audio/SfxManager.cs | Çalıcı: 24'lük havuz, kare başına birleştirme, kopya tavanı, öncelik, ekran ve zoom kuralları, döngüler |
+| Audio/SfxId.cs | Ses olayları ve kuralları (`SfxTable`) — dosya adları `Tools/SfxGen/sounds.js` ile aynı |
 | ProjectileLook.cs | Mermi görünümünün tek sahibi — boyut hasardan türer, parlaklık + hâle; collider'a dokunmaz |
 | SkinLibrary.cs | TÜM görsel üretiminin tek giriş noktası — skin varsa sprite, yoksa prosedürel dikdörtgen |
 | SkinSet.cs | Skin'lerin tek sahibi (SO; Resources/SkinSet.asset). Ana aç/kapa anahtarı burada |
@@ -3301,6 +3304,144 @@ da her kare çıkarmak tek bir atış için saniyede yüzlerce parçacık demek 
 tipi kıvılcım çıkardığına göre yoğun bir dalgada yüzlerce ayrı Sprite nesnesi
 doğardı. Renk `SpriteRenderer`'dan geldiği için paylaşım güvenli
 (`SkinLibrary`'deki dikdörtgen önbelleğiyle aynı gerekçe).
+
+## Ses Efektleri — Tasarım Kararları
+
+**Tek giriş noktası: `Sfx`** (`Assets/Scripts/Audio/`). Oyun kodu yalnızca
+`Sfx.Play(id, pos, size)`, `Sfx.Ui(id)` ve `Sfx.StartLoop(id, host)` çağırır.
+Havuz, kopya sınırı ve ses düzeyi `SfxManager`'ın işidir. Her sesin kuralları
+tek tabloda durur (`SfxTable`, `SfxId.cs`): dosya, ses düzeyi, öncelik, kopya
+tavanı, en kısa aralık ve perde oynaması. Simülasyonda ve batchmode'da yönetici
+hiç kurulmaz, çağrılar sessizce döner.
+
+**Sesler ÜRETİLİR, indirilmez** (`Tools/SfxGen/`, Node, dış bağımlılık yok,
+SkinGen ile aynı ilke):
+
+    node Tools/SfxGen/gen.js            # hepsi
+    node Tools/SfxGen/gen.js exp_nuke   # tek ses
+
+| Konu | Karar |
+|---|---|
+| Lisans | Kod da çıktısı da projenin. Üçüncü taraf yok (`Tools/SfxGen/LICENSES.md`) |
+| Sentez | sfxr tarzı. Osilatör, gürültü (beyaz/pembe/kahverengi), çatırtı, modal metal çınlaması, biquad filtre süpürmesi, doyum ve yankı katmanları |
+| Varyant | Sık çalanlarda 4, nadirlerde 3. Aynı tarif farklı tohumla çalışır: perde, süre ve filtre ±%8–20 oynar. Yönetici bir önceki varyantı tekrar seçmez, üstüne ±perde ekler |
+| Biçim | 16 bit, mono, 32 kHz WAV. 50 ses, 178 dosya, 6.6 MB (repo). Build'de sıkıştırılır |
+| Gürlük | Tepe 0.89'a eşitlenir, ortalama (RMS) 0.22'yi aşarsa kısılır. Algılanan gürlük tepeden değil ortalamadan gelir. Bu yüzden oyundaki `Volume` olayın ÖNEMİDİR, dosyanın gürlüğü değil |
+| Dış ses | CC0 bir dosya üretilenin YERİNE konabilir: oyun klibi adla yükler. `LICENSES.md`'ye yazılır ve `gen.js`'teki `keep` listesine eklenir |
+
+Import ayarları `Assets/Editor/SfxImport.cs` (AssetPostprocessor) içinde,
+`.meta` elle yazılmaz:
+
+| Ses | Biçim | Yükleme | Neden |
+|---|---|---|---|
+| Kısa | ADPCM | Compressed In Memory | Çok sık çalıyor. ADPCM'i açmak neredeyse bedava, bellekte 3.5 kat küçük |
+| Uzun ve döngü | Vorbis %50 | Decompress On Load | Vorbis'i her çalışta açmak telefonda pahalı. Uzunlar seyrek çaldığı için açık tutmak ucuz |
+| Android | yukarıdakiler, 22050 Hz | | Telefon hoparlöründe fark duyulmaz |
+| WebGL | tarayıcı AAC'ye çevirir | Decompress On Load | Unity'nin efektler için önerisi, gecikme düşük |
+
+Hepsi mono. Oyun 2D, sağ-sol kanalı elle verilir. Hangi dosyanın uzun
+sayılacağı ADINDAN anlaşılır (`_loop`, `exp_boss`, `exp_nuke`, `exp_large`,
+`move_` …), çünkü import anında süre bilinmiyor.
+
+### Kalabalık — Lv95 cümbüşünde ~200 gemi
+
+| Kural | Neden |
+|---|---|
+| **Kare başına birleştirme**: aynı karede aynı sesten n istek gelirse TEK ses çalar, ×(1 + 0.3·log₂n) gür (en fazla ×1.6) | Aynı karede ölen yirmi Swarm yirmi patlama değil, bir gür patlama. Temsilci istek ekran merkezine en yakın olandır |
+| **Kopya tavanı ve en kısa aralık ses başına** (`MaxVoices`, `MinInterval`) | Gatling saniyede onlarca kez ateş eder, duyulan en fazla 3 kopyadır |
+| **24 kaynaklık havuz, öncelikle çalma** | Havuz doluysa önceliği en düşük ses susar (eşitse en eski). Yeni ses ondan da önemsizse hiç çalmaz. Sıra: oyuncu ölümü / boss final (100) > kalkan çöktü (98) > ana silah (90–95) > kendi gemine isabet (80–85) > boss > büyük patlamalar > turretler > düşman ateşi > çarpmalar (30–40) > kaçış itkisi (20) |
+| **Kalabalık kısması**: aynı anda 6'dan fazla dünya sesi çalıyorsa yeni ses √(6/n) ile kısılır (öncelik < 90) | Toplam gürlük patlamaz |
+| **Ekran dışı çalmaz** (`Anywhere` hariç: oyuncunun silahı ve gemisi, boss, uyarılar, nükleer) | Kadraj dışındaki savaş duyulmamalı |
+| **Kamera uzaklaştıkça dünya sesleri kısılır** (en uzak kadrajda ×0.55, `CameraController.ZoomOrani`). Sağ-sol kanalı ekrandaki X'ten gelir | Uzak bakış uzak ses |
+
+**Oyun hızı:** bütün sınırlar GERÇEK zamanla ölçülür (`Time.unscaledTime`) ve
+perde hızla değişmez. 10x'te olaylar on kat sıklaşır, ama duyulan yoğunluk
+tavanlarda kalır ve patlama yine patlama gibi duyulur. `Time.timeScale` 0
+olunca döngüler durur. Arayüz sesleri her zaman çalar.
+
+**Rastgelelik kendi üretecinden gelir** (`Sfx.Rng`, System.Random).
+UnityEngine.Random kullanılsaydı her çalınan ses oyunun rastgele dizisini
+kaydırırdı. Kayıt `Random.state`'i geri yüklüyor ve dünya o diziyle sürüyor.
+
+### Hangi olay hangi ses
+
+| Grup | Olay → ses | Kanca |
+|---|---|---|
+| Ana silah | Raylı Top `gun_rail`; Lazer döngü `gun_laser_loop` (ışın nesnesine bağlı, ışın yok olunca 0.08 sn'de söner); Plazma şarjı `gun_plasma_charge_loop` (perde 0.7 → 1.6, düzey 0.5 → 1, şarjla birlikte) ve atış `gun_plasma_fire` (boyu şarj oranından) | `WeaponController` |
+| Turret | uzmanlaşma başına bir ses; uzmanlaşmamış turret taban tipininkini çalar (`TurretController.FireSfx`) | `SpawnBullet` |
+| Savaşçı | `fighter_fire`, ölümü `exp_small` | `FighterShip` |
+| Düşman | Kinetic / Cannon / Rocket ayrı; lazer ışını `en_laser`; komponent atışı `en_component`; bomba bırakma `en_bomb_drop`; boss hardpoint'i `boss_fire` | `EnemyBot`, `BossShip` |
+| Çarpma | **her mermi**, yüzeye göre: gövde, kalkan, kaya, komponent. Ses de rengin kuralını izler: ÇARPILANI anlatır. Boyu hasardan türer | `HitEffect.SpawnImpact` |
+| Oyuncuya isabet | genel çarpmanın ÜSTÜNE gövde `player_hull_hit` ve kalkan `player_shield_hit` ayrı. Kalkan bu vuruşla sıfıra inerse `player_shield_down` | `PlayerShip.TakeDamage` |
+| Gemi ölümü | gövde ölçüsünden üç boy: √(en×boy) < 33 küçük, < 50 orta, üstü büyük. Sınıf içinde size ince ayar verir | `EnemyBot.PlayDeathSound` |
+| Boss | geliş `move_boss_arrive` (kayıttan dönüşte çalmaz); hardpoint yıkımı `exp_medium`; ölüm sekansında parça başına `exp_boss_piece`, sonunda `exp_boss_final` | `BossShip` |
+| Alan hasarı | güdümlü roket `exp_rocket`, nükleer `exp_nuke`. Ayrım yarıçaptan: ≥ 2.5 (nükleer 3.2, roket 1.2; yarıçap yükseltilmiyor). Ayrı bir alan kayda girmesi gereken bir durum olurdu | `TurretBullet.Explode` |
+| Flak | `exp_flak` | `TurretBullet.Detonate` |
+| Asteroit | parçalanma ve gemiye çarpma `exp_asteroid`, boydan (Large 1.4 / Medium 1 / Small 0.65) | `Asteroid` |
+| Bomba | gemiye ya da toplayıcıya çarpınca `exp_bomb`, havada vurulunca küçük `exp_small` | `Bomb` |
+| Oyun sonu | `exp_player` | `GameManager.TriggerGameOver` |
+| Toplayıcı | alarm `collector_alarm` (yalnızca hasar ALAN çalar, 2 sn aralık bütün filoda ortak); ölümü `exp_small` | `CollectorShip` |
+
+**Hareket sesi kasıtlı olarak SEYREK.** Gemi başına motor sesi ya da toplu bir
+motor döngüsü YOK. 200 gemiye ayrı ses vermek imkânsız, toplu bir uğultu da
+fona dönüşürdü. Onun yerine üç vurgu var:
+
+| Olay | Kural |
+|---|---|
+| Kaçış manevrası `move_evade` | `ShipBrain` saldırıdan kopup kaçışa geçtiği AN. Her seferinde çalmaz, %35 zarla. Yalnızca kamera görüyorsa çalar. Bütün gemiler tek 1.8 sn aralığı paylaşır |
+| Hangardan kalkış `move_launch` | savaşçı ve toplayıcı, her kalkışta |
+| Dalga girişi `move_wave` | `FormationGroup`'un ilk üyesi kadraja girdiği AN, grup başına bir kez. Düşmanlar kadraj dışında doğuyor: doğumda çalsaydı ses gemiler görünmeden saniyeler önce gelirdi. Kollar hâlinde gelen dalga her kolda dener, 2.5 sn aralık seyreltir. Kayıttan dönen grup "gelmiş" sayılır |
+
+### Arayüz
+
+Sesi basılan düğme değil SONUÇ belirler:
+
+| Ses | Ne zaman |
+|---|---|
+| `ui_component` | dolu slot, katalog satırı, stat etiketi, nişan modu, silah seçimi, satış: panel içi seçimler. `UpgradeUI.AddButton`'ın varsayılanı |
+| `ui_slot_empty` | boş slota dokunmak |
+| `ui_install` | komponent kurulumu, yeni silah tipi satın alma |
+| `ui_upgrade` | stat yükseltmesi, turret uzmanlaşması |
+| `ui_deny` | kaynak ya da enerji yetmedi. Eskiden bu durum sessizdi |
+| `ui_menu` | oyun yönetimi: upgrade aç/kapat (Tab, YÜKSELT, KAPAT), ANA MENÜ, boost, nişan anahtarı, hız, duraklat, kamera ve ses anahtarı, RESTART |
+
+Sonucu olan işlem kendi sesini `Voice` ile çalar ve `AddButton`'ın varsayılan
+sesini bastırır. Böylece aynı tıklamada iki ses çalmaz. Slot sesi yalnızca
+oyuncunun dokunduğu yolda çalar (`UpgradeUI.SlotPressed`): `OnSlotClicked`
+panel her yenilendiğinde de çağrılıyor.
+
+**Ses ayarı upgrade ekranında**, kamera anahtarının üstünde. Tek düğme
+100 → 75 → 50 → 25 → KAPALI → 100 arasında gezer (`Sfx.Steps`). Varsayılan
+%75, `PlayerPrefs` `starfarer.sfx.volume` (kontrol tercihi, kayda girmez).
+Değişince ses yeni düzeyde çalar, oyuncu ne seçtiğini duyar. **Etiket metni
+şimdilik koddadır** (`UpgradeUI.SoundLabel`, TR/EN/DE). `strings.txt`'e
+taşınacak: o oturumda dosyada başka bir işin commit edilmemiş değişiklikleri
+vardı. Açılış menüsüne ses ayarı konmadı, aynı sebepten.
+
+### Platform
+
+| | Kısıt | Karşılığı |
+|---|---|---|
+| WebGL | Tarayıcı ilk tıklama, dokunma ya da tuştan önce ses çaldırmaz | Açılış menüsü zaten tıklama istiyor. Öncesindeki istekler düşer, kuyruğa alınmaz |
+| WebGL | Yalnızca pozitif perde | Döngü perdesi en az 0.05'e kırpılır |
+| WebGL | `AudioMixer`'da yalnızca ses düzeyi çalışıyor, efekt ve filtre yok | Mixer kullanılmadı. Gruplar (`SfxBus`) ve düzey kodda. Bütün çeşitlilik dosyada ve perdede |
+| WebGL | Sesler AAC'ye çevriliyor. AAC döngü noktasında tıkırdayabilir | **Denenmedi.** İki döngü (lazer, plazma şarjı) WebGL'de dinlenmeli |
+| Android | Bellek ve kod çözme maliyeti | Mono, 22050 Hz, kısa seslerde ADPCM. Gerçek ses sayısı 32 (AudioManager), havuz 24 + döngüler |
+| Android | DSP tamponu 1024, ses gecikmesi | Değiştirilmedi. Cihazda gecikme duyulursa ölçülüp 512'ye çekilir |
+
+### Oyunda denenmedi
+
+Bütün sayılar (düzey, öncelik, aralık, kopya tavanı, kalabalık eşiği, zoom
+kısması) tahmindir ve kulakla ayarlanacak. Bakılacaklar:
+
+- Lv95 cümbüşünde toplam ses bir duvara dönüyor mu?
+- Gatling ve PD tıkırtısı yorucu mu?
+- Çarpma sesleri silah sesini bastırıyor mu?
+- Nükleer ve boss final yeterince ağır mı?
+
+Zayıf kalan sesler CC0 bir dosyayla değiştirilebilir (yukarıdaki "Dış ses"
+kuralı). Unity'de import edilip derlenmedi, yalnızca Roslyn'le derlendi:
+`SfxImport` ilk açılışta 178 dosyayı içe aktarır.
 
 ## Ana Silah Slotu — Düzeltilen Hata
 

@@ -46,7 +46,7 @@ public class SpeedController : MonoBehaviour
     {
         // Upgrade ekranı / menü açıkken P bir şey yapmaz: orada oyun zaten durmuş.
         var kb = Keyboard.current;
-        if (kb != null && kb.pKey.wasPressedThisFrame && !_paused) TogglePause();
+        if (kb != null && kb.pKey.wasPressedThisFrame && !_paused) { Sfx.Ui(SfxId.UiMenu); TogglePause(); }
     }
 
     // ── API ───────────────────────────────────────────────────────────────────

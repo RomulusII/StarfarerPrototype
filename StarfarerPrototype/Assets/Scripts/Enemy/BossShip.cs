@@ -104,6 +104,11 @@ public class BossShip : MonoBehaviour, ITurretTarget
             PendingRestore = null;
             ApplyRestore(s);
         }
+        else
+        {
+            // Geliş sesi yalnızca gerçek gelişte — kayıttan dönen boss zaten sahnede
+            Sfx.Play(SfxId.MoveBossArrive, transform.position);
+        }
     }
 
     void BuildBody()
@@ -295,6 +300,7 @@ public class BossShip : MonoBehaviour, ITurretTarget
         eb.damage = hp.def.fireDamage;
         eb.speed  = hp.def.bulletSpeed;
         eb.SetDirection(dir);
+        Sfx.Play(SfxId.BossFire, hp.transform.position);
     }
 
     void UpdateDrones()
@@ -489,6 +495,8 @@ public class BossShip : MonoBehaviour, ITurretTarget
 
     void OnHardpointDestroyed(BossHardpoint hp)
     {
+        if (!_dead) Sfx.Play(SfxId.ExpMedium, hp.transform.position, size: 1.2f);
+
         // Kalkan jeni yok olunca kalkan da düşsün
         if (hp.Type == HardpointType.ShieldGenerator)
         {
@@ -544,10 +552,12 @@ public class BossShip : MonoBehaviour, ITurretTarget
 
             _deathPiecesLeft--;
             _deathTimer = DeathPieceInterval;
+            Sfx.Play(SfxId.ExpBossPiece, go.transform.position);
             return;
         }
 
         _deathPiecesLeft = -1;
+        Sfx.Play(SfxId.ExpBossFinal, transform.position);
         DropCrystals();
         Destroy(gameObject);
     }

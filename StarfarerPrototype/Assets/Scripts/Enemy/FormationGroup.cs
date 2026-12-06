@@ -49,6 +49,13 @@ public class FormationGroup : MonoBehaviour
     float   _timer;
     bool    _broken;
 
+    /// <summary>
+    /// Dalga girişi sesi çalındı mı. Kayda girmez: kayıttan dönen grup
+    /// zaten gelmiş sayılır (<see cref="RestoreMembers"/>) — sahnede uçan bir
+    /// dalganın yeniden "geldim" demesi yanlış olurdu.
+    /// </summary>
+    bool    _announced;
+
     /// <summary>Formasyon hâlâ geçerli mi? Dağıldıysa gemiler kendi AI'sına döner.</summary>
     public bool Active => !_broken;
 
@@ -102,6 +109,7 @@ public class FormationGroup : MonoBehaviour
             bot.AssignFormation(this);
         }
 
+        _announced = true;
         if (_members.Count == 0) Break();
     }
 
@@ -160,6 +168,19 @@ public class FormationGroup : MonoBehaviour
         // Ölen üyeleri düş; kimse kalmadıysa grup biter
         _members.RemoveAll(m => m == null);
         if (_members.Count == 0) { Break(); return; }
+
+        // Dalga girişi: ilk üye kadraja girdiği AN, grup başına bir kez.
+        // Düşmanlar kadraj dışında doğuyor; doğum anında çalsaydı ses
+        // gemiler görünmeden saniyeler önce gelirdi. Kollar hâlinde gelen büyük
+        // dalga her kolda bir kez dener, 2.5 sn'lik aralık (SfxTable) seyreltir.
+        if (!_announced)
+            foreach (var m in _members)
+                if (Sfx.InView(m.transform.position))
+                {
+                    _announced = true;
+                    Sfx.Play(SfxId.MoveWave, m.transform.position);
+                    break;
+                }
 
         _anchor = Vector2.MoveTowards(_anchor, _target, _speed * Time.deltaTime);
 

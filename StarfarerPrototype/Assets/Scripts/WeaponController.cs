@@ -50,6 +50,7 @@ public class WeaponController : MonoBehaviour
     private float      _nextFireTime;
     private float      _chargeStart = -1f;
     private GameObject _chargeSphere;
+    private SfxLoop    _chargeLoop;   // küreye bağlı; küre yok olunca kendiliğinden susar
     private LaserBeam  _activeLaserBeam;  // aktif beam varsa yeni ateş edilmez
 
     private Sprite _kineticSprite;
@@ -158,6 +159,7 @@ public class WeaponController : MonoBehaviour
         {
             _nextFireTime = Time.time + fireRate;
             SpawnBullet(_kineticSprite, WeaponType.Kinetic, speed: KineticBulletSpeed);
+            Sfx.Play(SfxId.GunRail, transform.position);
             _aim?.OnShot();
         }
     }
@@ -193,6 +195,8 @@ public class WeaponController : MonoBehaviour
             beam.damageLevel     = _loadout != null ? _loadout.GetWeaponStatLevel(WeaponType.Laser, "damage") : 0;
             beam.Init();
             _activeLaserBeam = beam;
+            // Işın nesnesi yok olunca (bırakma, kilit) ses kendiliğinden söner
+            Sfx.StartLoop(SfxId.GunLaserLoop, go);
         }
         else if (!held)
         {
@@ -233,6 +237,7 @@ public class WeaponController : MonoBehaviour
             {
                 _chargeStart  = Time.time;
                 _chargeSphere = CreateChargeSphere();
+                _chargeLoop   = Sfx.StartLoop(SfxId.GunPlasmaChargeLoop, _chargeSphere);
             }
             float ratio = ChargeRatio();
             UpdateChargeSphere(ratio);
@@ -283,6 +288,13 @@ public class WeaponController : MonoBehaviour
         if (_chargeSphere == null) return;
         float scale = Mathf.Lerp(0.04f, 0.60f, ratio);
         _chargeSphere.transform.localScale = Vector3.one * scale;
+
+        // Şarj sesi küreyle birlikte büyür: perde yükselir, ses açılır
+        if (_chargeLoop != null)
+        {
+            _chargeLoop.Pitch  = Mathf.Lerp(0.7f, 1.6f, ratio);
+            _chargeLoop.Volume = Mathf.Lerp(0.5f, 1f, ratio);
+        }
         var sr = _chargeSphere.GetComponent<SpriteRenderer>();
         if (sr != null)
             sr.color = Color.Lerp(
@@ -323,6 +335,8 @@ public class WeaponController : MonoBehaviour
 
         // Plazma bir ışın değil uçan bir bolttur — ıskalar, isabet oranına girer
         if (beam.stats != null) beam.stats.shotsFired++;
+
+        Sfx.Play(SfxId.GunPlasmaFire, transform.position, size: Mathf.Lerp(0.7f, 1.4f, chargeRatio));
     }
 
     // -------------------------------------------------------------------------

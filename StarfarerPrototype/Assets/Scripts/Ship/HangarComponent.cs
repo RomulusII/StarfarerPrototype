@@ -80,6 +80,7 @@ public class HangarComponent : ShipComponentBase
         var col = go.AddComponent<CollectorShip>();
         col.Init(transform, EffShipSpeed, EffCollectorHP, EffSalvageRate);
         _collectors.Add(col);
+        Sfx.Play(SfxId.MoveLaunch, transform.position, size: 0.85f);
     }
 
     void SpawnFighter()
@@ -89,6 +90,7 @@ public class HangarComponent : ShipComponentBase
         var fig = go.AddComponent<FighterShip>();
         fig.Init(transform, EffShipSpeed, EffFighterHP, EffFighterFireRate, EffFighterDamage);
         _fighters.Add(fig);
+        Sfx.Play(SfxId.MoveLaunch, transform.position);
     }
 
     // ── Kayıt ─────────────────────────────────────────────────────────────────

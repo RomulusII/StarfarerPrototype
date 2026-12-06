@@ -90,7 +90,10 @@ public class UpgradeUI : MonoBehaviour
         // Girdi Sistemi geri tuşunu escape olarak sunar.
         var kb = Keyboard.current;
         if (kb != null && (kb.tabKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame))
+        {
+            Sfx.Ui(SfxId.UiMenu);
             Toggle();
+        }
 
         if (_canvas != null && _canvas.enabled)
         {
@@ -150,6 +153,19 @@ public class UpgradeUI : MonoBehaviour
     // =========================================================================
 
     public void SetLoadout(ShipLoadout loadout) => _loadout = loadout;
+
+    /// <summary>
+    /// Oyuncu bir slota dokundu (<see cref="SlotVisual"/>). Ses yalnızca bu yolda:
+    /// <see cref="OnSlotClicked"/> panel her yenilendiğinde de çağrılıyor ve
+    /// her kurulum/yükseltmenin ardından ikinci bir ses çalardı.
+    /// </summary>
+    public void SlotPressed(int slotIndex)
+    {
+        bool empty = slotIndex != WeaponSlot &&
+                     (_loadout == null || _loadout.IsSlotEmpty(slotIndex));
+        Sfx.Ui(empty ? SfxId.UiSlotEmpty : SfxId.UiComponent);
+        OnSlotClicked(slotIndex);
+    }
 
     public void OnSlotClicked(int slotIndex)
     {
@@ -301,7 +317,9 @@ public class UpgradeUI : MonoBehaviour
     void InstallAndRefresh(ComponentDefinition def, int slotIndex)
     {
         if (_loadout == null) return;
-        if (_loadout.InstallComponent(def, slotIndex))
+        bool installed = _loadout.InstallComponent(def, slotIndex);
+        Voice(installed, SfxId.UiInstall);
+        if (installed)
         {
             // Kurulan şeyin katalog bilgisi artık geçersiz: slot dolu, panel
             // kurulu komponentin statlarını gösterecek.
@@ -455,8 +473,9 @@ public class UpgradeUI : MonoBehaviour
             var btn = AddButton(row.transform, label,
                 () =>
                 {
-                    if (_loadout.SpecializeTurret(capturedSlot, capturedSpec, capturedDef))
-                        OnSlotClicked(capturedSlot);
+                    bool ok = _loadout.SpecializeTurret(capturedSlot, capturedSpec, capturedDef);
+                    Voice(ok, SfxId.UiUpgrade);
+                    if (ok) OnSlotClicked(capturedSlot);
                 }, 200f);
 
             if (!canAfford)
@@ -835,10 +854,11 @@ public class UpgradeUI : MonoBehaviour
         if (comp == null) return;
 
         // Enerji kapısı önce: kaynağı harcayıp enerjiye takılmak kötü bir sürpriz
-        if (!ShipLoadout.HasEnergyHeadroom(_loadout.StatUpgradeEnergyDelta(slotIndex, key))) return;
+        if (!ShipLoadout.HasEnergyHeadroom(_loadout.StatUpgradeEnergyDelta(slotIndex, key))) { Voice(SfxId.UiDeny); return; }
 
-        if (!ResourceInventory.Instance.TrySpend(def.costResource, cost)) return;
+        if (!ResourceInventory.Instance.TrySpend(def.costResource, cost)) { Voice(SfxId.UiDeny); return; }
         comp.ApplyStatUpgrade(key);
+        Voice(SfxId.UiUpgrade);
 
         // Yükseltme temposu: oyuncu gücünün gerçek eğrisi buradan çıkar.
         // Simülasyon "en ucuz statı al" varsayıyor; gerçek oyuncunun ne zaman
@@ -857,8 +877,9 @@ public class UpgradeUI : MonoBehaviour
     void WeaponStatUpgradeAndRefresh(WeaponType type, string key, ComponentDefinition def, int cost)
     {
         if (_loadout == null) return;
-        if (!ResourceInventory.Instance.TrySpend(def.costResource, cost)) return;
+        if (!ResourceInventory.Instance.TrySpend(def.costResource, cost)) { Voice(SfxId.UiDeny); return; }
         _loadout.ApplyWeaponStatUpgrade(type, key);
+        Voice(SfxId.UiUpgrade);
         OnSlotClicked(WeaponSlot);
     }
 
@@ -935,7 +956,9 @@ public class UpgradeUI : MonoBehaviour
     void UnlockWeaponAndRefresh(WeaponType type)
     {
         if (_loadout == null) return;
-        if (_loadout.UnlockWeaponType(type))
+        bool bought = _loadout.UnlockWeaponType(type);
+        Voice(bought, SfxId.UiInstall);   // yeni silah tipi = yeni komponent kurulumu
+        if (bought)
             OnSlotClicked(WeaponSlot);
     }
 
@@ -1348,6 +1371,7 @@ public class UpgradeUI : MonoBehaviour
         BuildCloseButton();
         BuildMenuButton();
         BuildCameraToggle();
+        BuildSoundToggle();
         SafeArea.Apply(gameObject);
     }
 
@@ -1366,6 +1390,7 @@ public class UpgradeUI : MonoBehaviour
 
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.onClick.AddListener(() => Sfx.Ui(SfxId.UiMenu));
         btn.onClick.AddListener(Toggle);
 
         // Oyundaki YÜKSELT düğmesiyle AYNI dikdörtgen (bkz. HudLayout)
@@ -1410,6 +1435,7 @@ public class UpgradeUI : MonoBehaviour
 
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.onClick.AddListener(() => Sfx.Ui(SfxId.UiMenu));
         btn.onClick.AddListener(OnMenuPressed);
 
         var r = (RectTransform)go.transform;
@@ -1444,6 +1470,7 @@ public class UpgradeUI : MonoBehaviour
         btn.targetGraphic = _cameraToggleBg;
         btn.onClick.AddListener(() =>
         {
+            Sfx.Ui(SfxId.UiMenu);
             CameraController.AutoCamera = !CameraController.AutoCamera;
             RefreshCameraToggle();
         });
@@ -1467,6 +1494,64 @@ public class UpgradeUI : MonoBehaviour
         string want = Loc.T(on ? "upgrade.camera.auto" : "upgrade.camera.manual");
         if (_cameraToggleLabel.text != want) _cameraToggleLabel.text = want;
         _cameraToggleBg.color = on ? CameraAutoColor : CameraManualColor;
+    }
+
+    // ── Ses düzeyi ────────────────────────────────────────────────────────────
+    // Kamera anahtarının üstünde, aynı boyda. Tek düğme düzeyleri sırayla
+    // gezer: 100 → 75 → 50 → 25 → KAPALI → 100 (Sfx.Steps). Kaydırıcı yerine
+    // düğme: telefonda parmakla isabet ettirilir ve diğer anahtarlarla aynı dili
+    // konuşur. Değişince sesi YENİ düzeyde çalar — oyuncu ne seçtiğini duyar.
+
+    Text  _soundToggleLabel;
+    Image _soundToggleBg;
+
+    static readonly Color SoundOffColor = new Color(0.40f, 0.16f, 0.16f, 1f);
+
+    void BuildSoundToggle()
+    {
+        var go = new GameObject("SoundToggleBtn", typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+
+        _soundToggleBg = go.AddComponent<Image>();
+
+        var btn = go.AddComponent<Button>();
+        btn.targetGraphic = _soundToggleBg;
+        btn.onClick.AddListener(() =>
+        {
+            Sfx.CycleVolume();
+            Sfx.Ui(SfxId.UiMenu);
+            RefreshSoundToggle();
+        });
+
+        var r = (RectTransform)go.transform;
+        r.anchorMin        = new Vector2(0.008f, 0f);
+        r.anchorMax        = new Vector2(0.102f, 0f);
+        r.pivot            = new Vector2(0.5f, 0f);
+        r.sizeDelta        = new Vector2(0f, 60f);
+        r.anchoredPosition = new Vector2(0f, 18f + 2f * (60f + 10f));   // kamera anahtarının üstü
+
+        _soundToggleLabel = AttachLabel(go.transform, "", 19);
+        RefreshSoundToggle();
+    }
+
+    void RefreshSoundToggle()
+    {
+        if (_soundToggleLabel == null) return;
+        _soundToggleLabel.text = SoundLabel();
+        _soundToggleBg.color   = Sfx.Muted ? SoundOffColor : CameraManualColor;
+    }
+
+    /// <summary>
+    /// Etiket metni. strings.txt'e taşınacak (anahtarlar upgrade.sound.on /
+    /// upgrade.sound.off): eklendiği oturumda dosya başka bir işin commit
+    /// edilmemiş değişikliklerini taşıyordu ve ona dokunulmadı.
+    /// </summary>
+    static string SoundLabel()
+    {
+        if (Sfx.Muted)
+            return Loc.Language switch { Lang.Tr => "SES\nKAPALI", Lang.De => "TON\nAUS", _ => "SOUND\nOFF" };
+        string head = Loc.Language switch { Lang.Tr => "SES", Lang.De => "TON", _ => "SOUND" };
+        return $"{head}\n%{Mathf.RoundToInt(Sfx.Volume * 100f)}";
     }
 
     void OnMenuPressed()
@@ -1911,6 +1996,24 @@ public class UpgradeUI : MonoBehaviour
         return t;
     }
 
+    // ── Arayüz sesleri ───────────────────────────────────────────────────────
+    // Panel düğmelerinin hepsi AddButton'dan geçer ve varsayılan olarak
+    // "komponent seçimi" sesini çalar. Sonucu olan işlemler (kurulum,
+    // yükseltme, uzmanlaşma, silah satın alma, yetmeyen kaynak) kendi sesini
+    // Voice ile çalar ve varsayılanı bastırır — aynı tıklamada iki ses olmaz,
+    // ve sesi sonuç belirler: basılan düğme değil, olan şey.
+
+    static bool s_clickVoiced;
+
+    static void Voice(SfxId id)
+    {
+        Sfx.Ui(id);
+        s_clickVoiced = true;
+    }
+
+    /// <summary>Başarı ya da ret sesi — "yetmedi" sessiz geçmesin.</summary>
+    static void Voice(bool ok, SfxId onSuccess) => Voice(ok ? onSuccess : SfxId.UiDeny);
+
     static Button AddButton(Transform parent, string label, UnityAction onClick, float width = 80f)
     {
         var go = new GameObject($"Btn_{label}", typeof(RectTransform));
@@ -1921,7 +2024,12 @@ public class UpgradeUI : MonoBehaviour
 
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
-        btn.onClick.AddListener(onClick);
+        btn.onClick.AddListener(() =>
+        {
+            s_clickVoiced = false;
+            onClick();
+            if (!s_clickVoiced) Sfx.Ui(SfxId.UiComponent);
+        });
 
         var le = go.AddComponent<LayoutElement>();
         le.preferredWidth  = width;
@@ -2082,7 +2190,11 @@ public class ComponentRowHover : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     public void OnPointerEnter(PointerEventData _) => UpgradeUI.Instance?.ShowDetail(def);
     public void OnPointerExit(PointerEventData _)  => UpgradeUI.Instance?.HideDetail();
-    public void OnPointerClick(PointerEventData _) => UpgradeUI.Instance?.SelectCatalog(def);
+    public void OnPointerClick(PointerEventData _)
+    {
+        Sfx.Ui(SfxId.UiComponent);
+        UpgradeUI.Instance?.SelectCatalog(def);
+    }
 }
 
 /// <summary>Stat upgrade etiketine tıklanınca açıklama gösterir (toggle).</summary>
@@ -2093,6 +2205,7 @@ public class StatLabelClick : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        Sfx.Ui(SfxId.UiComponent);
         UpgradeUI.Instance?.ShowStatDescription(statKey, slotIndex);
     }
 }

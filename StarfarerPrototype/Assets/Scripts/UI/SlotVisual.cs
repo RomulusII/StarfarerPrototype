@@ -77,7 +77,7 @@ public class SlotVisual : MonoBehaviour, IPointerClickHandler
     public void OnPointerClick(PointerEventData eventData)
     {
         if (!UpgradeUI.IsPaused) return;
-        UpgradeUI.Instance?.OnSlotClicked(slotIndex);
+        UpgradeUI.Instance?.SlotPressed(slotIndex);
     }
 
     // -------------------------------------------------------------------------

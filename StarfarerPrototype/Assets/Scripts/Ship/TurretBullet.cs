@@ -334,8 +334,15 @@ public class TurretBullet : MonoBehaviour
                   .End();
 
         HitEffect.SpawnBlast(at, blastRadius, damage);
+        // Nükleer başlığı yarıçapı ayırır (3.2 / roket 1.2; yarıçap yükseltilmiyor):
+        // ayrı bir "nükleer mi" alanı kayda girmesi gereken bir durum olurdu.
+        if (blastRadius >= NukeSoundRadius) Sfx.Play(SfxId.ExpNuke, at);
+        else                                Sfx.Play(SfxId.ExpRocket, at, size: blastRadius / 1.2f);
         Destroy(gameObject);
     }
+
+    /// <summary>Bu yarıçaptan büyük patlama nükleer sesi çalar.</summary>
+    const float NukeSoundRadius = 2.5f;
 
     // Patlama noktasını içine alan collider'ı bulmak için paylaşılan tampon.
     static readonly List<Collider2D> _inside = new();
@@ -368,6 +375,7 @@ public class TurretBullet : MonoBehaviour
         using (DamageSource.From(OwnerStats))
             r = DamageUtil.Shrapnel(at, _dir, primary, shrapnel, blastRadius, damage, weaponType);
         HitEffect.SpawnFlakCloud(at);
+        Sfx.Play(SfxId.ExpFlak, at);
 
         if (r.caught > 0)
         {

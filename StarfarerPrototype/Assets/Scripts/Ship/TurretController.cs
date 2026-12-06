@@ -319,8 +319,29 @@ public class TurretController : ShipComponentBase
         SpawnBullet(target);
     }
 
+    /// <summary>Uzmanlaşmanın atış sesi; uzmanlaşmamış turret taban tipinin sesini kullanır.</summary>
+    SfxId FireSfx() => specType switch
+    {
+        TurretSpecType.Gatling       => SfxId.TurGatling,
+        TurretSpecType.PointDefence  => SfxId.TurPd,
+        TurretSpecType.Flak          => SfxId.TurFlak,
+        TurretSpecType.Laser         => SfxId.TurLaser,
+        TurretSpecType.Plasma        => SfxId.TurPlasma,
+        TurretSpecType.HomingRocket  => SfxId.TurMissile,
+        TurretSpecType.NuclearRocket => SfxId.TurNukeLaunch,
+        TurretSpecType.Railgun       => SfxId.TurKinetic,
+        _ => baseType switch
+        {
+            TurretBaseType.Energy  => SfxId.TurEnergy,
+            TurretBaseType.Missile => SfxId.TurMissile,
+            _                      => SfxId.TurKinetic,
+        },
+    };
+
     void SpawnBullet(Transform target)
     {
+        Sfx.Play(FireSfx(), transform.position);
+
         // Lazer spec → anlık ışın atar, mermi değil
         if (specType == TurretSpecType.Laser)
         {

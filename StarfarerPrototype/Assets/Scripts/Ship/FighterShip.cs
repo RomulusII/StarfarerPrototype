@@ -197,6 +197,7 @@ public class FighterShip : MonoBehaviour
         tb.SetDirection(dir);
 
         BuildBulletVisual(go, damage);
+        Sfx.Play(SfxId.FighterFire, transform.position);
     }
 
     /// <summary>Kayıttan kurulan savaşçı mermisi de aynı görseli buradan alır.</summary>
@@ -269,6 +270,7 @@ public class FighterShip : MonoBehaviour
         if (currentHP > 0f) return;
 
         if (s != null) s.fightersLost++;
+        Sfx.Play(SfxId.ExpSmall, transform.position, size: 0.7f);
         Destroy(gameObject);
     }
 

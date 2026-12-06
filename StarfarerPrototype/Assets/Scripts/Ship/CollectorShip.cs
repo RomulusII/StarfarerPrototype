@@ -312,6 +312,9 @@ public class CollectorShip : MonoBehaviour
     void SoundAlarm()
     {
         Vector2 here = transform.position;
+        // Sesli uyarı: alarmı yalnızca hasar ALAN verir; 2 sn aralığı bütün
+        // toplayıcılar paylaşır (SfxTable), yani sürekli dövülen filo bip bip ötmez.
+        Sfx.Play(SfxId.CollectorAlarm, here);
         foreach (var c in FindObjectsByType<CollectorShip>(FindObjectsSortMode.None))
             if (c == this || Vector2.Distance(here, c.transform.position) <= AlarmRadius)
                 c.RaiseAlarm();
@@ -532,6 +535,7 @@ public class CollectorShip : MonoBehaviour
 
         // Kargo gemiyle birlikte gider — depoya hiç ulaşmamış kaynak
         ResourceInventory.Instance?.CountCollectorLost(_cargo);
+        Sfx.Play(SfxId.ExpSmall, transform.position, size: 0.8f);
         Destroy(gameObject);
     }
 

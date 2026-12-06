@@ -53,7 +53,19 @@ public static class HitEffect
 
         Burst(hitPos, travelDir, normal, SparkCount(damage), SurfaceColor(surface),
               SizeScale(damage), lethal);
+
+        // Ses de rengin kuralını izler: ÇARPILANI anlatır, çarpanı değil.
+        // Büyüklüğü kıvılcım gibi hasardan türer.
+        Sfx.Play(SurfaceSfx(surface), hitPos, size: Mathf.Clamp(0.7f + damage * 0.015f, 0.7f, 1.6f));
     }
+
+    static SfxId SurfaceSfx(ImpactSurface s) => s switch
+    {
+        ImpactSurface.Shield    => SfxId.HitShield,
+        ImpactSurface.Rock      => SfxId.HitRock,
+        ImpactSurface.Component => SfxId.HitComponent,
+        _                       => SfxId.HitHull,
+    };
 
     /// <summary>
     /// Hasardan kıvılcım sayısı. 10 hasar = 6 kıvılcım — eski sabit değerin ta

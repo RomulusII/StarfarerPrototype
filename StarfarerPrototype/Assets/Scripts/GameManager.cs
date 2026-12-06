@@ -150,6 +150,7 @@ public class GameManager : MonoBehaviour
             MakeText(btnGO.transform, "Label", labels[i], 30, Color.white,
                      Vector2.zero, Vector2.one);
 
+            btn.onClick.AddListener(() => Sfx.Ui(SfxId.UiMenu));
             if (i == 0)
             {
                 btn.onClick.AddListener(sc.TogglePause);
@@ -336,6 +337,9 @@ public class GameManager : MonoBehaviour
     {
         _gameOver  = true;
         IsGameOver = true;
+
+        var ship = FindFirstObjectByType<PlayerShip>();
+        Sfx.Play(SfxId.ExpPlayer, ship != null ? (Vector2)ship.transform.position : Vector2.zero);
 
         // Ölüm DÜNYA kaydını siler. Kalsaydı "Devam Et" ölümden hemen önceki ana
         // döndürür, ölüm de bedeli olmayan bir geri sarmaya dönerdi. Serbest
@@ -536,6 +540,7 @@ public class GameManager : MonoBehaviour
         cols.pressedColor     = new Color(0.10f, 0.10f, 0.10f, 1f);
         btn.colors = cols;
 
+        btn.onClick.AddListener(() => Sfx.Ui(SfxId.UiMenu));
         btn.onClick.AddListener(Restart);
 
         var btnRect = btnGO.GetComponent<RectTransform>();
