@@ -26,9 +26,9 @@ public class UpgradeUI : MonoBehaviour
     private Text       _popupTitle;
     private GameObject _popupContent;
 
-    // Genel panel — canlı stat kutuları
-    private RectTransform _hpFill, _shieldFill, _energyFill;
-    private Text          _hpStatText, _shieldStatText, _energyStatText;
+    // HP / kalkan / enerji barları kendi canvas'ında yaşar (oyunda çizgi,
+    // burada tam bar); GENEL şeridi yalnızca yerlerini boş bırakır.
+    private ShipStatusHUD _statusHud;
 
     // SlotInfo sol sütun — kurulu bileşen temel bilgisi
     private Text _leftNameText;
@@ -67,6 +67,10 @@ public class UpgradeUI : MonoBehaviour
         Instance = this;
         BuildCanvas();
         _canvas.enabled = false;
+
+        // Ayrı kök nesne: bu canvas kapanınca çocuk canvas'lar da çizilmez,
+        // oysa çizgiler oyun sırasında görünmeli.
+        _statusHud = new GameObject("ShipStatusHUD").AddComponent<ShipStatusHUD>();
     }
 
     /// <summary>GameManager tarafından game over anında çağrılır.</summary>
@@ -75,6 +79,7 @@ public class UpgradeUI : MonoBehaviour
         if (_canvas == null) return;
         _canvas.enabled = false;
         IsPaused        = false;
+        if (_statusHud != null) _statusHud.SetExpanded(false);
         WebChrome.Refresh();
         FindFirstObjectByType<CameraController>()?.RestoreFromUpgrade();
     }
@@ -97,7 +102,6 @@ public class UpgradeUI : MonoBehaviour
 
         if (_canvas != null && _canvas.enabled)
         {
-            UpdateStatBoxes();
             RefreshCameraToggle();
 
             // Sayaçlar oyun duraklıyken değişmez, ama satış/uzmanlaşma gibi
@@ -143,6 +147,8 @@ public class UpgradeUI : MonoBehaviour
             SpeedController.Instance?.Resume();
         }
 
+        if (_statusHud != null) _statusHud.SetExpanded(opening);
+
         // Tarayıcı sayfasının düğmeleri (APK, tam ekran) upgrade ekranıyla
         // birlikte açılıp kapanır — oyun sırasında dövüş alanını örtüyorlardı.
         WebChrome.Refresh();
@@ -152,7 +158,11 @@ public class UpgradeUI : MonoBehaviour
     // Public API
     // =========================================================================
 
-    public void SetLoadout(ShipLoadout loadout) => _loadout = loadout;
+    public void SetLoadout(ShipLoadout loadout)
+    {
+        _loadout = loadout;
+        if (_statusHud != null) _statusHud.SetLoadout(loadout);
+    }
 
     /// <summary>
     /// Oyuncu bir slota dokundu (<see cref="SlotVisual"/>). Ses yalnızca bu yolda:
@@ -1568,26 +1578,30 @@ public class UpgradeUI : MonoBehaviour
         _generalPanel.transform.SetParent(transform, false);
         _generalPanel.AddComponent<Image>().color = new Color(0.10f, 0.06f, 0.13f, 0.95f);
 
+        // Ölçüler HudLayout'tan: HP/kalkan/enerji barlarını ShipStatusHUD aynı
+        // sayılarla bu şeridin içine çiziyor.
         var r = (RectTransform)_generalPanel.transform;
         r.anchorMin        = new Vector2(0f, 0f);
-        r.anchorMax        = new Vector2(0.11f, 1f);
-        BelowBars(r);
+        r.anchorMax        = new Vector2(HudLayout.GeneralPanelRight, 1f);
+        TopAt(r, HudLayout.GeneralPanelTop);
 
         var vl = _generalPanel.AddComponent<VerticalLayoutGroup>();
-        vl.padding                = new RectOffset(10, 10, 12, 12);
-        vl.spacing                = 8f;
+        vl.padding                = new RectOffset(HudLayout.GeneralPanelPadX, HudLayout.GeneralPanelPadX,
+                                                   HudLayout.GeneralPanelPadTop, 12);
+        vl.spacing                = HudLayout.GeneralPanelGap;
         vl.childForceExpandWidth  = true;
         vl.childForceExpandHeight = false;
 
         var headerTxt = MakeLabel(_generalPanel.transform, Loc.T("upgrade.panel.general"), 36, FontStyle.Bold);
         headerTxt.color = new Color(0.4f, 0.3f, 0.55f, 1f);
+        headerTxt.GetComponent<LayoutElement>().preferredHeight = HudLayout.GeneralHeaderHeight;
 
-        (_hpFill,     _hpStatText)     = MakeStatBox(_generalPanel.transform, "HP",
-            new Color(0.12f, 0.22f, 0.12f, 0.88f), new Color(0.25f, 0.72f, 0.30f, 1f));
-        (_shieldFill, _shieldStatText) = MakeStatBox(_generalPanel.transform, "Shield",
-            new Color(0.10f, 0.14f, 0.26f, 0.88f), new Color(0.25f, 0.55f, 0.90f, 1f));
-        (_energyFill, _energyStatText) = MakeStatBox(_generalPanel.transform, "Energy",
-            new Color(0.22f, 0.14f, 0.04f, 0.88f), new Color(0.95f, 0.65f, 0.10f, 1f));
+        // HP / kalkan / enerji barlarının yeri — barları ShipStatusHUD çizer
+        var slot = new GameObject("StatBarsSlot", typeof(RectTransform));
+        slot.transform.SetParent(_generalPanel.transform, false);
+        var slotLE = slot.AddComponent<LayoutElement>();
+        slotLE.preferredHeight = HudLayout.StatBlockHeight;
+        slotLE.flexibleWidth   = 1f;
         // Ham madde ve kristal göstergeleri kaldırıldı — EnergyBar HUD'da mevcut
     }
 
@@ -2037,104 +2051,6 @@ public class UpgradeUI : MonoBehaviour
 
         AttachLabel(go.transform, label, 28);
         return btn;
-    }
-
-    /// <summary>
-    /// <paramref name="id"/> yalnızca nesne adıdır — kutunun ekranda görünen
-    /// başlığı her karede <see cref="UpdateStatBox"/>'tan gelir.
-    /// </summary>
-    static (RectTransform fill, Text txt) MakeStatBox(Transform parent, string id, Color bgColor, Color fillColor)
-    {
-        var boxGo = new GameObject(id + "Box", typeof(RectTransform));
-        boxGo.transform.SetParent(parent, false);
-        boxGo.AddComponent<Image>().color = bgColor;
-        var boxLE           = boxGo.AddComponent<LayoutElement>();
-        boxLE.preferredHeight = 62f;
-        boxLE.flexibleWidth   = 1f;
-
-        var fillGo = new GameObject("Fill", typeof(RectTransform));
-        fillGo.transform.SetParent(boxGo.transform, false);
-        fillGo.AddComponent<Image>().color = fillColor;
-        var fillRT              = (RectTransform)fillGo.transform;
-        fillRT.anchorMin        = new Vector2(0f, 0f);
-        fillRT.anchorMax        = new Vector2(0f, 1f);
-        fillRT.pivot            = new Vector2(0f, 0.5f);
-        fillRT.anchoredPosition = Vector2.zero;
-        fillRT.sizeDelta        = Vector2.zero;
-
-        var txtGo = new GameObject("Txt", typeof(RectTransform));
-        txtGo.transform.SetParent(boxGo.transform, false);
-        var txt       = txtGo.AddComponent<Text>();
-        txt.font      = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        txt.fontSize  = 18;
-        txt.fontStyle = FontStyle.Bold;
-        txt.color     = new Color(1f, 1f, 1f, 0.95f);
-        txt.alignment = TextAnchor.MiddleLeft;
-        var txtRT              = (RectTransform)txtGo.transform;
-        txtRT.anchorMin        = Vector2.zero;
-        txtRT.anchorMax        = Vector2.one;
-        txtRT.anchoredPosition = new Vector2(6f, 0f);
-        txtRT.sizeDelta        = new Vector2(-6f, 0f);
-
-        return (fillRT, txt);
-    }
-
-    void UpdateStatBoxes()
-    {
-        var ps = _loadout != null ? _loadout.GetComponent<PlayerShip>() : null;
-
-        // HP: tüm RepairUnit bileşenlerinin toplam tamir hızı
-        float totalRepairRate = 0f;
-        if (_loadout != null)
-        {
-            foreach (var ru in _loadout.GetComponentsInChildren<RepairUnitComponent>())
-            {
-                if (ru.IsOperational)
-                    totalRepairRate += ru.repairRate * ru.GetMultiplier("repairRate");
-            }
-        }
-        float hullHP  = ps != null ? ps.currentHullHP : 0f;
-        float maxHull = ps != null ? ps.maxHullHP      : 1f;
-        UpdateStatBox(_hpFill, _hpStatText, hullHP, maxHull, Loc.T("upgrade.box.hp"),
-            totalRepairRate > 0f ? "+" + totalRepairRate.ToString("0.#", Loc.Culture) + "/s" : "");
-
-        // Kalkan: tüm ShieldGenerator toplamı
-        float totalShield = 0f, totalMaxShield = 0f, totalRecharge = 0f;
-        if (_loadout != null)
-        {
-            foreach (var sg in _loadout.GetComponentsInChildren<ShieldGeneratorComponent>())
-            {
-                if (!sg.IsOperational) continue;
-                totalShield    += sg.currentShield;
-                totalMaxShield += sg.maxShield     * sg.GetMultiplier("maxShield");
-                totalRecharge  += sg.rechargeRate  * sg.GetMultiplier("rechargeRate");
-            }
-        }
-        UpdateStatBox(_shieldFill, _shieldStatText,
-            totalShield, Mathf.Max(1f, totalMaxShield), Loc.T("upgrade.box.shield"),
-            totalMaxShield > 0f
-                ? (totalRecharge > 0f ? "+" + totalRecharge.ToString("0.#", Loc.Culture) + "/s" : "")
-                : Loc.T("upgrade.box.none"));
-
-        // Enerji
-        float eCur = 0f, eMax = 1f, eProd = 0f;
-        if (EnergyBus.Instance != null)
-        {
-            eCur  = EnergyBus.Instance.currentEnergy;
-            eMax  = EnergyBus.Instance.maxEnergy;
-            eProd = EnergyBus.Instance.TotalProduction;
-        }
-        UpdateStatBox(_energyFill, _energyStatText, eCur, eMax, Loc.T("upgrade.box.energy"),
-            eProd > 0f ? "+" + eProd.ToString("0.#", Loc.Culture) + "/s" : "");
-    }
-
-    static void UpdateStatBox(RectTransform fill, Text lbl, float cur, float max, string name, string rate)
-    {
-        float ratio  = max > 0f ? Mathf.Clamp01(cur / max) : 0f;
-        fill.anchorMax = new Vector2(ratio, 1f);
-        fill.sizeDelta = Vector2.zero;
-        string rateStr = string.IsNullOrEmpty(rate) ? "" : $"  ({rate})";
-        lbl.text = $"{name}  {cur.ToString("0", Loc.Culture)}/{max.ToString("0", Loc.Culture)}{rateStr}";
     }
 
     static Text MakeLabel(Transform parent, string text, int fontSize, FontStyle style)

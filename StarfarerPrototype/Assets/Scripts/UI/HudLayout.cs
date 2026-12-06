@@ -30,6 +30,37 @@ public static class HudLayout
     /// <summary>Düğmenin alt kenarı, üstten piksel — altındaki paneller buradan başlar.</summary>
     public const float TopButtonBottom = EdgeInsetY + TopButtonHeight;
 
+    // ── Sol GENEL şeridi ve gemi durum barları ───────────────────────────────
+    // HP / kalkan / enerji barlarını iki canvas paylaşır: ShipStatusHUD onları
+    // çizer, UpgradeUI'nin GENEL şeridi yerlerini boş bırakır. İkisi de konumu
+    // buradan okur — biri layout'tan, biri elle hesaplasaydı birbirinden kayardı.
+
+    /// <summary>GENEL şeridinin sağ kenarı, ekran genişliğinin oranı.</summary>
+    public const float GeneralPanelRight = 0.11f;
+
+    /// <summary>Şeridin iç boşlukları: yanlar, üst, öğeler arası.</summary>
+    public const int   GeneralPanelPadX   = 10;
+    public const int   GeneralPanelPadTop = 12;
+    public const float GeneralPanelGap    = 8f;
+
+    /// <summary>"GENEL" başlığının satır yüksekliği (36 pt yazı + 10).</summary>
+    public const float GeneralHeaderHeight = 46f;
+
+    /// <summary>Şerit üst şeridin altından başlar.</summary>
+    public const float GeneralPanelTop = BarHeight + 6f;
+
+    /// <summary>Upgrade ekranındaki tam bar ve oyundaki çizgi yüksekliği.</summary>
+    public const float StatBarHeight  = 62f;
+    public const float StatLineHeight = 6f;
+
+    /// <summary>Üç barın kapladığı blok — GENEL şeridi bu kadar boşluk bırakır.</summary>
+    public const float StatBlockHeight = 3f * StatBarHeight + 2f * GeneralPanelGap;
+
+    /// <summary><paramref name="index"/>. barın (0 HP, 1 kalkan, 2 enerji) üst kenarı, üstten piksel.</summary>
+    public static float StatBarTop(int index) =>
+        GeneralPanelTop + GeneralPanelPadTop + GeneralHeaderHeight + GeneralPanelGap
+        + index * (StatBarHeight + GeneralPanelGap);
+
     /// <summary>YÜKSELT / KAPAT dikdörtgeni.</summary>
     public static void PlaceTopRightButton(RectTransform r)
     {

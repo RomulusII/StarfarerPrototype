@@ -2,8 +2,12 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Oyun HUD'u: enerji + kaynak barları (üst satırda yan yana, her zaman görünür).
-/// ENERJİ — METAL — KRİSTAL, ekranın tamamına yayılan tek satır.
+/// Oyun HUD'u: kaynak barları (üst satırda yan yana, her zaman görünür) ve
+/// altlarındaki uyarı satırı. METAL — KRİSTAL, satırın yarısı yarısı.
+///
+/// Adı tarihsel: enerji barı eskiden bu satırın ilk üçte biriydi. Artık solda,
+/// HP ve kalkanla birlikte (<see cref="ShipStatusHUD"/>). Enerji UYARILARI
+/// burada kaldı — uyarı satırı bütün kaynakların olay yeri.
 /// </summary>
 public class EnergyBar : MonoBehaviour
 {
@@ -12,17 +16,15 @@ public class EnergyBar : MonoBehaviour
     // Barların kabı: ekranın tamamı DEĞİL, sağda YÜKSELT/KAPAT düğmesine yer bırakır
     RectTransform _row;
 
-    RectTransform _energyFill;
     RectTransform _metalFill;
     RectTransform _crystalFill;
-    Text          _energyText;
     Text          _metalText;
     Text          _crystalText;
     Text          _warningText;
 
     // Bar başlıkları her karede yazılıyor; sözlük araması kare başına üç kez
     // olmasın diye önbelleklenir (bu dosyadaki uyarı maskesiyle aynı gerekçe).
-    string _energyLabel, _metalLabel, _crystalLabel;
+    string _metalLabel, _crystalLabel;
 
     void Awake()
     {
@@ -43,16 +45,13 @@ public class EnergyBar : MonoBehaviour
         _row.offsetMin = Vector2.zero;
         _row.offsetMax = new Vector2(-HudLayout.BarsRightMargin, 0f);
 
-        // Üç eşit genişlikte bar, aynı y konumunda (üst)
-        (_energyFill,  _energyText)  = MakeBar("Energy",  0f,     0.333f,
-            new Color(0.28f, 0.18f, 0.00f, 0.88f),
-            new Color(1.00f, 0.70f, 0.10f, 1.00f));
-
-        (_metalFill,   _metalText)   = MakeBar("Metal",   0.334f, 0.667f,
+        // İki eşit genişlikte bar, aynı y konumunda (üst). Enerji buradan
+        // kalktı — solda HP ve kalkanın yanında (ShipStatusHUD).
+        (_metalFill,   _metalText)   = MakeBar("Metal",   0f,     0.499f,
             new Color(0.20f, 0.26f, 0.18f, 0.88f),
             new Color(0.45f, 0.68f, 0.28f, 1.00f));
 
-        (_crystalFill, _crystalText) = MakeBar("Crystal", 0.668f, 1.0f,
+        (_crystalFill, _crystalText) = MakeBar("Crystal", 0.501f, 1.0f,
             new Color(0.18f, 0.22f, 0.28f, 0.88f),
             new Color(0.28f, 0.58f, 0.80f, 1.00f));
 
@@ -67,7 +66,6 @@ public class EnergyBar : MonoBehaviour
 
     void ApplyTexts()
     {
-        _energyLabel  = Loc.T("hud.energy");
         _metalLabel   = Loc.T("hud.metal");
         _crystalLabel = Loc.T("hud.crystal");
 
@@ -160,7 +158,6 @@ public class EnergyBar : MonoBehaviour
             eCur = EnergyBus.Instance.currentEnergy;
             eMax = EnergyBus.Instance.maxEnergy;
         }
-        SetBar(_energyFill, _energyText, eCur, eMax, _energyLabel);
 
         if (ResourceInventory.Instance != null)
         {

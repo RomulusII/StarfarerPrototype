@@ -2765,13 +2765,14 @@ bırakıldı.
 | UpgradeUI.cs | Tab ile açılan upgrade ekranı, 4 panel layout |
 | SlotVisual.cs | World-space slot göstergesi — dolu slotta halka, boş slotta daire |
 | EnemyInfoHUD.cs | Fare düşman üstündeyken sol üstte açılan bilgi kutusu |
-| HudLayout.cs | Üst şeridin ortak ölçüleri — bar yüksekliği, YÜKSELT/KAPAT dikdörtgeni; bütün canvas'ların ölçekleyicisi (`SetupScaler`, telefonda arayüz ×1.2) |
+| HudLayout.cs | Üst şeridin ve sol GENEL şeridinin ortak ölçüleri — bar yüksekliği, YÜKSELT/KAPAT dikdörtgeni, gemi durum barlarının yeri; bütün canvas'ların ölçekleyicisi (`SetupScaler`, telefonda arayüz ×1.2) |
 | SafeArea.cs | HUD canvas içeriğini güvenli alana çeker — çentik + mobilde yuvarlak köşe payı |
 | SpeedController.cs | Oyun hızı (1x / 3x / 10x) ve oyuncunun duraklatması (❚❚ düğmesi, P tuşu) |
 | EnemyTier.cs | Düşman tier'ları — çarpanlar, zar tablosu, kayıt kodlaması |
 | TierMarker.cs | Tier'lı düşmanın altındaki chevron işareti |
 | ComponentStats.cs | Komponent sayaçları (hasar, isabet, emilen, üretilen…) + `DamageSource` hasar kaynağı kapsamı |
-| EnergyBar.cs | Üst HUD şeridi: enerji + metal + kristal barları ve uyarı satırı |
+| EnergyBar.cs | Üst HUD şeridi: metal + kristal barları ve uyarı satırı (adı tarihsel — enerji barı sola taşındı) |
+| ShipStatusHUD.cs | Solda HP / kalkan / enerji: oyunda ince çizgi, upgrade ekranında yazılı tam bar |
 | HitEffect.cs | Çarpma kıvılcımlarının tek giriş noktası (`SpawnImpact`) + DeathEffect |
 | Audio/Sfx.cs | Ses efektlerinin tek giriş noktası (`Play` / `Ui` / `StartLoop`) + ses düzeyi ayarı |
 | Audio/SfxManager.cs | Çalıcı: 24'lük havuz, kare başına birleştirme, kopya tavanı, öncelik, ekran ve zoom kuralları, döngüler |
@@ -3566,6 +3567,32 @@ sayıları kullanır; üçü de 1920×1080 referanslı, match 0.5, yani piksel �
 | Upgrade panellerinin üst kenarı **pikselle** verilir (barın ya da düğmenin altı) | Eski oran (0.95) en-boy oranı değişince piksel ölçülü şeritle çakışırdı |
 | Tarayıcının tam ekran / APK düğmeleri **%50 büyük** (fare 51, dokunmatik 69 px), sağdan **22vw / 24vw** içeride | Köşedeyken upgrade ekranının bileşen listesinin (sağ %21.5) son satırlarını örtüyordu. Liste oranla çapalı, uzaklık da oranla (vw) |
 | Hız düğmeleri 70×36 → **90×56**, yazı 22 → 30; en solda **duraklat** | Telefonda parmakla isabet ettirilemiyordu. Duraklat solda: hızlar arasında gezinen parmak ona basmasın |
+| Üst şeritte yalnızca **metal ve kristal**, yarı yarıya | Enerji sola, HP ve kalkanın yanına taşındı (aşağıda) |
+
+### Gemi Durum Barları — Solda HP, Kalkan, Enerji
+
+Oyun sırasında ekranın solunda üç ince ÇİZGİ: HP, kalkan, enerji
+(`ShipStatusHUD`). Kamera ileriye bakarken gemi kadrajdan çıkabiliyor ve
+geminin durumu başka hiçbir yerden okunmuyordu. Upgrade ekranı açılınca
+çizgiler AYNI YERDE yazılı tam barlara büyür.
+
+| Karar | Gerekçe |
+|---|---|
+| Çizgi, upgrade ekranındaki barın **konumunda ve genişliğinde**; yükseklik 6 px (bar 62) | Oyuncu barı nerede bulacağını bir kez öğrenir; ekran açılınca göz yer değiştirmez |
+| Çizgi barın **dikey ortasında** | Bar iki yöne eşit büyür — çizgi "açılıyor" gibi okunur |
+| Geçiş **0,15 sn, gerçek zaman**, smoothstep | Oyun 10x'te de, duraklıyken de aynı sürede biter. Yazı yalnızca bar tam açıkken görünür |
+| Çizgide **yazı yok**, yalnızca renk ve doluluk; arkada koyu iz | "Sadece çizgi" isteği. İz boş kısmı gösterir — oran okunur |
+| **Tek nesne, iki hâl** — barların sahibi `ShipStatusHUD`, GENEL şeridi yalnızca boşluk bırakır (`StatBarsSlot`) | İki ayrı bar seti zamanla birbirinden sapardı. Konum `HudLayout`'tan (`StatBarTop`, `GeneralPanel*`); şerit layout'u da aynı sabitlerle kurulur |
+| **Kendi canvas'ı**, ayrı kök nesne | Upgrade canvas'ı kapanınca çocuk canvas'lar da çizilmez. `UpgradeUI` onu kurar ve açılıp kapanmayı `SetExpanded` ile bildirir — yoklama yok |
+| Sıralama: oyunda **11**, upgrade ekranında **21** | Oyunda düşman bilgi kutusu (12) sol üstte açılınca çizgileri örtmeli; ekranda GENEL panelinin (20) üstünde çizilmeli |
+| Doluluk her karede **canlı değerden**; metin yalnızca bar açıkken | 10x'te de doğru, oyunda kare başına string yok. Kalkan/onarım taraması tekrar kullanılan listeyle (dizi ayırmaz) |
+| Raycast yok | Barlar dokunuş almaz, altındaki oyunu engellemez |
+| Enerji **uyarıları** üstteki uyarı satırında kaldı | Uyarı satırı bütün kaynakların olay yeri; bar gitti, olay gitmedi |
+| `EnergyBar` sınıfının adı **değişmedi** | GameManager sahnede onu adıyla arıyor; adı artık tarihsel, sınıf yorumunda yazılı |
+
+**Oyunda denenmedi.** Bakılacaklar: 6 px çizgi telefonda (×1.2 ölçekle 7.2)
+okunuyor mu, açık zeminde (patlama, kalkan parlaması) kayboluyor mu, çizgiler
+GENEL şeridindeki boşluğa piksel piksel oturuyor mu.
 
 ### Duraklatma
 
