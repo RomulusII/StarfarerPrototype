@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfarer Denge Modeli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Düzen: tek kolon okuma sütunu, veri blokları tam genişlik; sapma kartları sol şeritle işaretli */
+:root{
+  --bg:#eceff2; --surface:#ffffff; --surface-2:#f4f6f8;
+  --ink:#1a2127; --ink-soft:#56636d; --ink-faint:#8a959e;
+  --line:#ccd5db; --line-soft:#e0e7eb;
+  --accent:#0d6b74; --accent-soft:#0d6b741a;
+  --warn:#8d5400; --warn-soft:#8d540014;
+  --crit:#99301f; --crit-soft:#99301f14;
+  --font-display:'Archivo','Segoe UI',system-ui,sans-serif;
+  --font-body:'Source Sans 3','Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f141a; --surface:#161d25; --surface-2:#1b232c;
+    --ink:#e3eaf0; --ink-soft:#93a1ad; --ink-faint:#6b7883;
+    --line:#2a343e; --line-soft:#212a33;
+    --accent:#4ecdc4; --accent-soft:#4ecdc41f;
+    --warn:#dfa64c; --warn-soft:#dfa64c1a;
+    --crit:#e2715c; --crit-soft:#e2715c1a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#161d25; --surface-2:#1b232c;
+  --ink:#e3eaf0; --ink-soft:#93a1ad; --ink-faint:#6b7883;
+  --line:#2a343e; --line-soft:#212a33;
+  --accent:#4ecdc4; --accent-soft:#4ecdc41f;
+  --warn:#dfa64c; --warn-soft:#dfa64c1a;
+  --crit:#e2715c; --crit-soft:#e2715c1a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font-body); font-size:16px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1060px; margin:0 auto; padding:40px 20px 72px}
+.prose{max-width:66ch}
+h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0}
+h1{font-size:clamp(28px,5vw,42px); font-weight:700; letter-spacing:-.02em; line-height:1.1}
+h2{font-size:22px; font-weight:600; letter-spacing:-.01em}
+h3{font-size:16px; font-weight:600; letter-spacing:0}
+p{margin:0}
+code,.num{font-family:var(--font-mono); font-variant-numeric:tabular-nums}
+code{font-size:.9em; background:var(--surface-2); border:1px solid var(--line-soft);
+  border-radius:4px; padding:1px 5px}
+
+/* başlık */
+header{border-bottom:1px solid var(--line); padding-bottom:28px; margin-bottom:36px}
+.eyebrow{font-family:var(--font-mono); font-size:12px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--accent); margin-bottom:14px}
+.sub{color:var(--ink-soft); margin-top:14px; max-width:62ch}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:20px}
+.chip{font-family:var(--font-mono); font-size:12px; padding:4px 10px; border-radius:100px;
+  border:1px solid var(--line); background:var(--surface); color:var(--ink-soft)}
+.chip strong{color:var(--ink); font-weight:600}
+
+section{margin-top:44px}
+.shead{display:flex; align-items:baseline; gap:12px; margin-bottom:6px; flex-wrap:wrap}
+.snum{font-family:var(--font-mono); font-size:13px; color:var(--ink-faint)}
+.slead{color:var(--ink-soft); margin:10px 0 20px; max-width:66ch}
+
+/* kutular */
+.note{background:var(--surface); border:1px solid var(--line);
+  border-left:3px solid var(--accent); border-radius:0 8px 8px 0; padding:16px 18px}
+.note.warn{border-left-color:var(--warn); background:var(--warn-soft)}
+.note.crit{border-left-color:var(--crit); background:var(--crit-soft)}
+.note h3{margin-bottom:6px}
+.note p{color:var(--ink-soft); font-size:15px}
+.note p + p{margin-top:8px}
+.note strong{color:var(--ink)}
+
+/* tiles */
+.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:14px; margin-top:24px}
+.tile{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:16px}
+.tile .k{font-size:12px; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--ink-faint); font-family:var(--font-mono)}
+.tile .v{font-family:var(--font-display); font-size:30px; font-weight:700;
+  font-variant-numeric:tabular-nums; margin-top:6px; line-height:1.05}
+.tile .d{font-size:13px; color:var(--ink-soft); margin-top:6px}
+.tile.hi .v{color:var(--accent)}
+.tile.flag .v{color:var(--crit)}
+
+/* tablolar */
+.tscroll{overflow-x:auto; margin-top:20px; border:1px solid var(--line);
+  border-radius:8px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:14.5px}
+caption{caption-side:bottom; text-align:left; font-size:13px; color:var(--ink-faint);
+  padding:10px 14px; border-top:1px solid var(--line-soft)}
+th,td{padding:9px 14px; text-align:left; border-bottom:1px solid var(--line-soft);
+  white-space:nowrap}
+thead th{font-family:var(--font-mono); font-size:11.5px; letter-spacing:.07em;
+  text-transform:uppercase; color:var(--ink-faint); font-weight:600;
+  background:var(--surface-2); border-bottom:1px solid var(--line)}
+tbody tr:last-child td{border-bottom:none}
+td.n,th.n{text-align:right; font-family:var(--font-mono); font-variant-numeric:tabular-nums}
+td.w{white-space:normal; min-width:200px; color:var(--ink-soft)}
+tr.sep td{border-top:1px solid var(--line)}
+.tag{font-family:var(--font-mono); font-size:11px; padding:2px 7px; border-radius:4px;
+  background:var(--accent-soft); color:var(--accent)}
+.tag.w2{background:var(--warn-soft); color:var(--warn)}
+.tag.c2{background:var(--crit-soft); color:var(--crit)}
+
+/* oran barı */
+.bar{position:relative; display:flex; align-items:center; gap:8px; min-width:132px}
+.bar .track{flex:1; height:6px; border-radius:3px; background:var(--line-soft); overflow:hidden}
+.bar .fill{height:100%; background:var(--accent); border-radius:3px}
+.bar .fill.c2{background:var(--crit)}
+.bar .lab{font-family:var(--font-mono); font-size:12.5px; color:var(--ink-soft);
+  font-variant-numeric:tabular-nums; min-width:44px; text-align:right}
+
+/* grafik */
+figure{margin:24px 0 0; background:var(--surface); border:1px solid var(--line);
+  border-radius:8px; padding:18px}
+.chartscroll{overflow-x:auto}
+svg{display:block; min-width:620px; width:100%; height:auto}
+/* grafik renkleri CSS'ten gelir: var() sunum özniteliğinde güvenilir değil */
+.gl{stroke:var(--line-soft); stroke-width:1}
+.axis{stroke:var(--line); stroke-width:1}
+.dash{stroke:var(--line-soft); stroke-width:1; stroke-dasharray:2 4}
+.lbl{fill:var(--ink-faint); font-family:var(--font-mono); font-size:10.5px}
+.ann{fill:var(--ink-soft); font-family:var(--font-mono); font-size:11px}
+.area{fill:var(--accent); fill-opacity:.15; stroke:none}
+.cum{fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round}
+.per{fill:none; stroke:var(--warn); stroke-width:1.6; stroke-linejoin:round}
+.dot{fill:var(--accent)}
+.legend{display:flex; flex-wrap:wrap; gap:18px; margin-top:12px; font-size:13px; color:var(--ink-soft)}
+.legend i{display:inline-block; width:18px; height:3px; border-radius:2px;
+  vertical-align:middle; margin-right:7px}
+figcaption{font-size:13px; color:var(--ink-faint); margin-top:12px;
+  padding-top:12px; border-top:1px solid var(--line-soft)}
+
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-top:20px}
+ul{margin:12px 0 0; padding-left:20px; color:var(--ink-soft)}
+li{margin-bottom:7px}
+li strong{color:var(--ink)}
+.formula{font-family:var(--font-mono); font-size:14px; background:var(--surface-2);
+  border:1px solid var(--line-soft); border-radius:6px; padding:12px 14px; margin-top:14px;
+  overflow-x:auto; white-space:nowrap; color:var(--ink)}
+footer{margin-top:56px; padding-top:20px; border-top:1px solid var(--line);
+  font-size:13.5px; color:var(--ink-faint)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+@media (max-width:520px){
+  .wrap{padding:28px 16px 56px}
+  th,td{padding:8px 11px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Build 37 · Denge r19 · 6 Aralık 2026</div>
+  <h1>Starfarer Denge Modeli</h1>
+  <p class="sub">100 level, 10 bölüm, 10 boss. Bu sayfa oyunun yapılandırılmış
+  denge sabitlerinin tamamını ve onlardan çıkan eğrileri gösterir. Bütün sayılar
+  <code>BalanceConfig</code>, <code>LevelCurve</code> ve <code>ComponentCatalog</code>
+  dosyalarındaki gerçek değerlerden hesaplandı.</p>
+  <div class="chips">
+    <span class="chip">kaynak: <strong>428fd02</strong></span>
+    <span class="chip">statStep <strong>1.25</strong></span>
+    <span class="chip">statCostGrowth <strong>1.65</strong></span>
+    <span class="chip">tavan <strong>Sv10</strong></span>
+    <span class="chip">budgetGrowth <strong>1.053</strong></span>
+  </div>
+</header>
+
+<div class="note warn">
+  <h3>Bu sayfadaki sayılar hesaplanmış, ölçülmemiş</h3>
+  <p>Hepsi config sabitlerinden çıkan aritmetiktir: gelir toplamları, fiyat
+  tabloları, enerji oranları. Aritmetik olduğu için kesin — ama oyunun gerçekte
+  nasıl oynandığını <strong>söylemez</strong>. Level süresi, isabet oranı, gerçek
+  TTK ve oyuncunun hangi izi satın aldığı yalnızca simülasyonla ölçülür.</p>
+  <p><code>Builds/Sim/</code> şu an <strong>boş</strong> ve diskte kayıtlı tek bir
+  koşu yok. <code>denge-olc</code> becerisinin Kural 0'ı geçerli: ölçülebilen bir
+  soruya bu tablolardan cevap verme, önce koş.</p>
+</div>
+
+<section>
+  <div class="shead"><span class="snum">01</span><h2>Kampanyanın tamamı</h2></div>
+  <p class="slead">Oyuncunun 100 levelde kazanabileceği her şey ve her şeyi
+  sonuna kadar yükseltmenin fiyatı.</p>
+
+  <div class="tiles">
+    <div class="tile hi">
+      <div class="k">Kampanya geliri</div>
+      <div class="v">66.080</div>
+      <div class="d">düşman 84.8% · asteroit 13.1% · boss 2.2%</div>
+    </div>
+    <div class="tile">
+      <div class="k">Her şeyi maxlama</div>
+      <div class="v">252.215</div>
+      <div class="d">22 iz, tek turret · tek silah · tek onarım</div>
+    </div>
+    <div class="tile flag">
+      <div class="k">Doygunluk</div>
+      <div class="v">0.26</div>
+      <div class="d">gelir ÷ maliyet · 3 turretle 0.23</div>
+    </div>
+    <div class="tile">
+      <div class="k">Lv50'ye kadar gelir</div>
+      <div class="v">9%</div>
+      <div class="d">kampanyanın yarısı, paranın onda biri</div>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:20px">
+    <h3>Doygunluk 0.26 — yani oyuncu her şeyin dörtte birini alabilir</h3>
+    <p>Kıtlık hedefi tutuyor: "her şeyim var" noktası yapısal olarak
+    ulaşılamaz. Ama <strong>doygunluk tek başına yanıltıcı bir metriktir</strong> —
+    maliyet seviye başına ×1.65 büyüdüğü için paranın %26'sı bütün seviyelerin
+    %26'sını almaz, çok daha fazlasını alır. Son seviyeler toplamın çoğunu yer.
+    Gerçek soru "kaç iz sonuna kadar gidiyor" ve o yalnızca simülasyonla ölçülür.</p>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="snum">02</span><h2>Gelir eğrisi</h2></div>
+  <p class="slead">Gelir iki eksene ayrıldı: dalga bütçesi kaç gemi geldiğini,
+  tehdit başına drop bir geminin ne ettiğini söyler. Drop artık sabit — bir Swarm
+  1. levelde ne düşürürse 100. levelde de onu düşürür.</p>
+
+  <div class="tscroll">
+    <table>
+      <thead><tr>
+        <th>Bileşen</th><th>Formül</th><th class="n">Lv1</th>
+        <th class="n">Lv50</th><th class="n">Lv100</th><th class="n">Kampanya</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Level tehdit bütçesi</td>
+            <td><code>9 × 1.053^(n−1) × enflasyon</code></td>
+            <td class="n">9.0</td><td class="n">145</td><td class="n">2.900</td>
+            <td class="n">—</td></tr>
+        <tr><td>Tehdit başına drop</td><td><code>1.8972</code> sabit</td>
+            <td class="n">1.90</td><td class="n">1.90</td><td class="n">1.90</td>
+            <td class="n">—</td></tr>
+        <tr><td>Düşman geliri</td><td><code>bütçe × drop ÷ enflasyon</code></td>
+            <td class="n">17</td><td class="n">274</td><td class="n">2.836</td>
+            <td class="n">56.031</td></tr>
+        <tr><td>Asteroit bütçesi</td><td><code>10 × 1.035^(n−1)</code></td>
+            <td class="n">10</td><td class="n">55</td><td class="n">301</td>
+            <td class="n">8.626</td></tr>
+        <tr><td>Boss primi</td><td><code>25 × 1.8972 × 3</code></td>
+            <td class="n">—</td><td class="n">142</td><td class="n">142</td>
+            <td class="n">1.423</td></tr>
+        <tr class="sep"><td><strong>Levelin toplam geliri</strong></td><td></td>
+            <td class="n"><strong>27</strong></td><td class="n"><strong>411</strong></td>
+            <td class="n"><strong>3.280</strong></td>
+            <td class="n"><strong>66.080</strong></td></tr>
+      </tbody>
+      <caption>Lv50 ve Lv100 boss levelidir, prim dahil. Lv25 (boss yok) 82 kaynak eder.</caption>
+    </table>
+  </div>
+
+  <figure>
+    <div class="chartscroll">
+    <svg viewBox="0 0 880 320" role="img"
+         aria-label="Level başına ve kümülatif kaynak geliri, level 1'den 100'e, logaritmik ölçek">
+      <!-- ızgara -->
+      <g class="gl">
+        <line x1="58" y1="237.8" x2="866" y2="237.8"/>
+        <line x1="58" y1="163.2" x2="866" y2="163.2"/>
+        <line x1="58" y1="88.6" x2="866" y2="88.6"/>
+        <line x1="58" y1="14" x2="866" y2="14"/>
+      </g>
+      <g class="lbl" text-anchor="end">
+        <text x="50" y="241.3">100</text>
+        <text x="50" y="166.7">1.000</text>
+        <text x="50" y="92.1">10.000</text>
+        <text x="50" y="17.5">100.000</text>
+      </g>
+      <!-- bölüm sınırları -->
+      <g class="dash">
+        <line x1="213.1" y1="14" x2="213.1" y2="290"/>
+        <line x1="376.3" y1="14" x2="376.3" y2="290"/>
+        <line x1="539.5" y1="14" x2="539.5" y2="290"/>
+        <line x1="702.8" y1="14" x2="702.8" y2="290"/>
+      </g>
+      <line class="axis" x1="58" y1="290" x2="866" y2="290"/>
+      <g class="lbl" text-anchor="middle">
+        <text x="58" y="306">Lv1</text>
+        <text x="213.1" y="306">20</text>
+        <text x="376.3" y="306">40</text>
+        <text x="539.5" y="306">60</text>
+        <text x="702.8" y="306">80</text>
+        <text x="866" y="306">100</text>
+      </g>
+      <!-- kümülatif alan -->
+      <path class="area" d="M58.0 280.2 L66.2 257.0 L74.3 243.1 L82.5 233.0 L90.6 225.0 L98.8 218.3 L107.0 212.6 L115.1 207.5 L123.3 202.9 L131.5 187.2 L139.6 184.4 L147.8 181.7 L155.9 179.2 L164.1 176.7 L172.3 174.2 L180.4 171.9 L188.6 169.6 L196.7 167.3 L204.9 165.1 L213.1 158.7 L221.2 156.8 L229.4 155.0 L237.6 153.2 L245.7 151.4 L253.9 149.6 L262.0 147.8 L270.2 146.1 L278.4 144.3 L286.5 142.6 L294.7 138.6 L302.8 137.0 L311.0 135.4 L319.2 133.8 L327.3 132.2 L335.5 130.6 L343.7 129.0 L351.8 127.5 L360.0 125.9 L368.1 124.3 L376.3 121.4 L384.5 119.9 L392.6 118.4 L400.8 116.9 L408.9 115.3 L417.1 113.8 L425.3 112.3 L433.4 110.8 L441.6 109.2 L449.8 107.7 L457.9 105.4 L466.1 103.9 L474.2 102.4 L482.4 100.9 L490.6 99.4 L498.7 97.9 L506.9 96.4 L515.1 94.8 L523.2 93.3 L531.4 91.8 L539.5 89.8 L547.7 88.3 L555.9 86.8 L564.0 85.3 L572.2 83.8 L580.3 82.3 L588.5 80.7 L596.7 79.2 L604.8 77.7 L613.0 76.2 L621.2 74.3 L629.3 72.8 L637.5 71.3 L645.6 69.8 L653.8 68.2 L662.0 66.7 L670.1 65.2 L678.3 63.6 L686.4 62.1 L694.6 60.6 L702.8 58.8 L710.9 57.3 L719.1 55.7 L727.3 54.2 L735.4 52.7 L743.6 51.1 L751.7 49.6 L759.9 48.0 L768.1 46.4 L776.2 44.9 L784.4 43.2 L792.5 41.6 L800.7 40.1 L808.9 38.5 L817.0 36.9 L825.2 35.4 L833.4 33.8 L841.5 32.2 L849.7 30.7 L857.8 29.1 L866.0 27.4 L866.0 290.0 L58.0 290.0 Z"/>
+      <path class="cum" d="M58.0 280.2 L66.2 257.0 L74.3 243.1 L82.5 233.0 L90.6 225.0 L98.8 218.3 L107.0 212.6 L115.1 207.5 L123.3 202.9 L131.5 187.2 L139.6 184.4 L147.8 181.7 L155.9 179.2 L164.1 176.7 L172.3 174.2 L180.4 171.9 L188.6 169.6 L196.7 167.3 L204.9 165.1 L213.1 158.7 L221.2 156.8 L229.4 155.0 L237.6 153.2 L245.7 151.4 L253.9 149.6 L262.0 147.8 L270.2 146.1 L278.4 144.3 L286.5 142.6 L294.7 138.6 L302.8 137.0 L311.0 135.4 L319.2 133.8 L327.3 132.2 L335.5 130.6 L343.7 129.0 L351.8 127.5 L360.0 125.9 L368.1 124.3 L376.3 121.4 L384.5 119.9 L392.6 118.4 L400.8 116.9 L408.9 115.3 L417.1 113.8 L425.3 112.3 L433.4 110.8 L441.6 109.2 L449.8 107.7 L457.9 105.4 L466.1 103.9 L474.2 102.4 L482.4 100.9 L490.6 99.4 L498.7 97.9 L506.9 96.4 L515.1 94.8 L523.2 93.3 L531.4 91.8 L539.5 89.8 L547.7 88.3 L555.9 86.8 L564.0 85.3 L572.2 83.8 L580.3 82.3 L588.5 80.7 L596.7 79.2 L604.8 77.7 L613.0 76.2 L621.2 74.3 L629.3 72.8 L637.5 71.3 L645.6 69.8 L653.8 68.2 L662.0 66.7 L670.1 65.2 L678.3 63.6 L686.4 62.1 L694.6 60.6 L702.8 58.8 L710.9 57.3 L719.1 55.7 L727.3 54.2 L735.4 52.7 L743.6 51.1 L751.7 49.6 L759.9 48.0 L768.1 46.4 L776.2 44.9 L784.4 43.2 L792.5 41.6 L800.7 40.1 L808.9 38.5 L817.0 36.9 L825.2 35.4 L833.4 33.8 L841.5 32.2 L849.7 30.7 L857.8 29.1 L866.0 27.4"/>
+      <!-- level başına -->
+      <path class="per" d="M58.0 280.2 L66.2 278.7 L74.3 277.2 L82.5 275.8 L90.6 274.3 L98.8 272.8 L107.0 271.3 L115.1 269.9 L123.3 268.4 L131.5 218.2 L139.6 265.4 L147.8 263.9 L155.9 262.4 L164.1 260.9 L172.3 259.4 L180.4 257.9 L188.6 256.4 L196.7 254.9 L204.9 253.4 L213.1 214.3 L221.2 250.4 L229.4 248.9 L237.6 247.4 L245.7 245.9 L253.9 244.4 L262.0 242.8 L270.2 241.3 L278.4 239.8 L286.5 238.3 L294.7 208.7 L302.8 235.2 L311.0 233.7 L319.2 232.2 L327.3 230.6 L335.5 229.1 L343.7 227.5 L351.8 226.0 L360.0 224.5 L368.1 222.9 L376.3 201.3 L384.5 219.8 L392.6 218.3 L400.8 216.7 L408.9 215.2 L417.1 213.6 L425.3 212.1 L433.4 210.5 L441.6 209.0 L449.8 207.4 L457.9 192.1 L466.1 204.3 L474.2 202.7 L482.4 201.2 L490.6 199.6 L498.7 198.0 L506.9 196.5 L515.1 194.9 L523.2 193.3 L531.4 191.7 L539.5 181.0 L547.7 188.6 L555.9 187.0 L564.0 185.4 L572.2 183.8 L580.3 182.3 L588.5 180.7 L596.7 179.1 L604.8 177.5 L613.0 175.9 L621.2 168.4 L629.3 172.7 L637.5 171.2 L645.6 169.6 L653.8 168.0 L662.0 166.4 L670.1 164.8 L678.3 163.2 L686.4 161.6 L694.6 160.0 L702.8 154.6 L710.9 156.8 L719.1 155.2 L727.3 153.6 L735.4 152.0 L743.6 150.4 L751.7 148.8 L759.9 147.2 L768.1 145.5 L776.2 143.9 L784.4 140.0 L792.5 140.7 L800.7 139.1 L808.9 137.5 L817.0 135.9 L825.2 134.3 L833.4 132.6 L841.5 131.0 L849.7 129.4 L857.8 127.8 L866.0 124.7"/>
+      <!-- işaretler -->
+      <g>
+        <circle class="dot" cx="457.9" cy="105.4" r="3.5"/>
+        <text class="ann" x="464" y="101">Lv50 · 5.960 (%9)</text>
+        <circle class="dot" cx="866" cy="27.4" r="3.5"/>
+        <text class="ann" x="858" y="24" text-anchor="end">Lv100 · 66.080</text>
+      </g>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>Kümülatif kazanç</span>
+      <span><i style="background:var(--warn)"></i>O levelin geliri</span>
+      <span style="color:var(--ink-faint)">kesikli çizgi = her 20 level</span>
+    </div>
+    <figcaption>Logaritmik ölçek — düz bir çizgi sabit yüzde büyüme demektir.
+    Turuncu çizgideki her onuncu dişli boss primi. Kümülatif eğrinin sonuna doğru
+    dikleşmesi bileşik faizin sonucu: <strong>gelirin %70'i son 25 levelde
+    geliyor</strong>, ilk 50 level ise toplamın %9'unu veriyor.</figcaption>
+  </figure>
+
+  <div class="note warn" style="margin-top:20px">
+    <h3>CLAUDE.md'deki gelir toplamı eskimiş</h3>
+    <p>Belgede <strong>"Kampanya toplam geliri ≈45.800 — eğriler birkaç kez
+    değişti ama toplam her seferinde korundu"</strong> yazıyor. Şu anki config
+    <strong>66.080</strong> üretiyor. Denge r8'den önceki değerlerle
+    (<code>7 × 1.05093^(n−1)</code>, drop 2.1) toplam 51.381'di; r8'in taban
+    9'a ve büyümeyi 1.053'e çıkarması geliri <strong>%36 artırdı</strong>.</p>
+    <p>Artış bilinçliydi — r8 tooltip'i "daha çok iş, daha çok kaynak; zorluğun
+    bir kısmını oyuncu geri alır" diyor. Güncellenmeyen şey "toplam korundu"
+    cümlesi. Aynı değişiklikten kalan ikinci iz: belgedeki "Lv100'de bir levelin
+    geliri ~2.070" referansı da r8 öncesi düşman gelirine ait (şimdi 2.836).</p>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="snum">03</span><h2>Tehdit enflasyonu</h2>
+    <span class="tag">r19</span></div>
+  <p class="slead">r19'da normal düşmanlar güçlendi, tehdit puanları yeniden
+  hesaplandı ve dalgadaki ortalama gemi maliyeti arttı. Bütçe bu oranla
+  <em>çarpılır</em>, drop bu oranla <em>bölünür</em> — yani gemi sayısı ve gelir
+  ikisi de eskisi gibi kalır, değişen tek şey gemilerin sertliği.</p>
+
+  <div class="tscroll">
+    <table>
+      <thead><tr>
+        <th>Bölüm</th>
+        <th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th>
+        <th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th>
+        <th class="n">9</th><th class="n">10</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Enflasyon</td>
+          <td class="n">1.00</td><td class="n">1.16</td><td class="n">1.26</td>
+          <td class="n">1.46</td><td class="n">1.28</td><td class="n">1.37</td>
+          <td class="n">1.55</td><td class="n">1.61</td><td class="n">1.85</td>
+          <td class="n">1.94</td></tr>
+      </tbody>
+      <caption>Bölüm 5'te düşüş gerçek: o bölümün havuzuna giren tipler bir önceki
+      bölümün ortalamasını aşağı çekiyor. Boss primi enflasyondan etkilenmez.</caption>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="note">
+      <h3>Düşman gücü çarpanları</h3>
+      <ul style="margin-top:8px">
+        <li><strong>Bölüm 1–3 tipleri</strong> (Swarm, Armored, Shield, Bariyer):
+          hasar ×2, HP değişmez</li>
+        <li><strong>Bölüm 4+ tipleri</strong>: HP ×2 (kalkan dahil), hasar ×2</li>
+        <li><strong>Gövde izi</strong> <code>hullBonusScale</code> 1.5 — Sv10
+          gövdesi 200 → 2.693 (eskiden 1.862)</li>
+        <li><strong>Zırh izi fiyatı</strong> ×3 → ×2</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>Zorluk modları</h3>
+      <ul style="margin-top:8px">
+        <li><strong>Kolay</strong> ×0.8 — düşman HP ve hasarı</li>
+        <li><strong>Normal</strong> ×1.0 — dengenin kalibre edildiği mod</li>
+        <li><strong>Zor</strong> ×1.2</li>
+        <li><strong>Gelir değişmez</strong>: drop tehditten gelir, HP'den değil.
+          Kolay aynı kaynağı daha az emekle verir.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="snum">04</span><h2>Yükseltme izleri</h2></div>
+  <p class="slead">Tek eksen: stat seviyeleri 0–10. Tier zincirleri kaldırıldı.
+  Güç seviye başına sabit <code>×1.25</code>, maliyet <code>×1.65</code> —
+  maliyet faydadan kalıcı olarak hızlı büyür.</p>
+
+  <div class="formula">maliyet(seviye) = taban × izÇarpanı × 1.65^seviye &nbsp;&nbsp;·&nbsp;&nbsp;
+  güç(seviye) = 1.25^seviye &nbsp;&nbsp;·&nbsp;&nbsp; taban = komponentFiyatı × 1.5</div>
+
+  <div class="tscroll">
+    <table>
+      <thead><tr>
+        <th>İz</th><th class="n">Taban</th><th class="n">Sv1</th><th class="n">Sv5</th>
+        <th class="n">Son sv</th><th class="n">Sonuna kadar</th><th>Kampanya gelirinin</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Onarım · Kaplama <span class="tag c2">×2</span></td><td class="n">166</td>
+          <td class="n">166</td><td class="n">1.230</td><td class="n">15.047</td>
+          <td class="n">37.942</td>
+          <td><div class="bar"><div class="track"><div class="fill c2" style="width:100%"></div></div><div class="lab">57%</div></div></td></tr>
+        <tr><td>Onarım · Gövde <span class="tag c2">×2</span></td><td class="n">166</td>
+          <td class="n">166</td><td class="n">1.230</td><td class="n">15.047</td>
+          <td class="n">37.942</td>
+          <td><div class="bar"><div class="track"><div class="fill c2" style="width:100%"></div></div><div class="lab">57%</div></div></td></tr>
+        <tr><td>Jeneratör · Üretim</td><td class="n">98</td>
+          <td class="n">98</td><td class="n">726</td><td class="n">8.883</td>
+          <td class="n">22.400</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:59%"></div></div><div class="lab">34%</div></div></td></tr>
+        <tr><td>Onarım · Hız</td><td class="n">83</td>
+          <td class="n">83</td><td class="n">615</td><td class="n">7.524</td>
+          <td class="n">18.972</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:50%"></div></div><div class="lab">29%</div></div></td></tr>
+        <tr><td>Depo · Kapasite</td><td class="n">75</td>
+          <td class="n">75</td><td class="n">556</td><td class="n">6.799</td>
+          <td class="n">17.142</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:45%"></div></div><div class="lab">26%</div></div></td></tr>
+        <tr><td>Kalkan · Şarj <span class="tag">kristal</span></td><td class="n">68</td>
+          <td class="n">68</td><td class="n">504</td><td class="n">6.164</td>
+          <td class="n">15.542</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:41%"></div></div><div class="lab">24%</div></div></td></tr>
+        <tr><td>Kalkan · Kapasite <span class="tag">kristal</span></td><td class="n">68</td>
+          <td class="n">68</td><td class="n">504</td><td class="n">6.164</td>
+          <td class="n">15.542</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:41%"></div></div><div class="lab">24%</div></div></td></tr>
+        <tr><td>Jeneratör · Kapasitör <span class="tag">×0.5</span></td><td class="n">49</td>
+          <td class="n">49</td><td class="n">363</td><td class="n">4.442</td>
+          <td class="n">11.199</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:30%"></div></div><div class="lab">17%</div></div></td></tr>
+        <tr><td>Turret · Hasar</td><td class="n">33</td>
+          <td class="n">33</td><td class="n">245</td><td class="n">2.991</td>
+          <td class="n">7.543</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:20%"></div></div><div class="lab">11%</div></div></td></tr>
+        <tr><td>Turret · Ateş hızı</td><td class="n">33</td>
+          <td class="n">33</td><td class="n">245</td><td class="n">2.991</td>
+          <td class="n">7.543</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:20%"></div></div><div class="lab">11%</div></div></td></tr>
+        <tr><td>Hangar · 7 iz <span class="tag w2">her biri</span></td><td class="n">30</td>
+          <td class="n">30</td><td class="n">222</td><td class="n">2.719</td>
+          <td class="n">6.857</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:18%"></div></div><div class="lab">10%</div></div></td></tr>
+        <tr><td>Ana silah · Hasar <span class="tag">r18 yarı fiyat</span></td><td class="n">23</td>
+          <td class="n">23</td><td class="n">170</td><td class="n">2.085</td>
+          <td class="n">5.257</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:14%"></div></div><div class="lab">8%</div></div></td></tr>
+        <tr><td>Ana silah · Ateş hızı</td><td class="n">23</td>
+          <td class="n">23</td><td class="n">170</td><td class="n">2.085</td>
+          <td class="n">5.257</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:14%"></div></div><div class="lab">8%</div></div></td></tr>
+        <tr><td>Bilgisayar · 3 iz <span class="tag w2">tavan Sv3</span></td><td class="n">120</td>
+          <td class="n">120</td><td class="n">—</td><td class="n">327</td>
+          <td class="n">645</td>
+          <td><div class="bar"><div class="track"><div class="fill" style="width:2%"></div></div><div class="lab">1%</div></div></td></tr>
+      </tbody>
+      <caption>Lazerde ateş hızı izi yok (<code>UpdateLaser</code> fireRate'i hiç
+      okumaz). Bilgisayarın tavanı 3 ve tabanı iki katı (r17). Barlar en pahalı
+      ize göre ölçekli.</caption>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="note crit">
+      <h3>Gövde ve kaplama kasten ulaşılamaz</h3>
+      <p>Her biri sonuna kadar <strong>37.942</strong> — kampanya gelirinin
+      %57'si. İkisini birden maxlamak paranın %115'ini ister, yani imkânsız.
+      Bu bir hata değil, anıt: oyuncunun asla bitiremeyeceği bir iz olmalı.</p>
+    </div>
+    <div class="note">
+      <h3>Turret izi en verimli giriş</h3>
+      <p>Sonuna kadar <strong>7.543</strong> — kampanya geliri bunun 8.8 katı.
+      Odaklanmış bir build 2–4 izi sonuna götürebilir; hangi ikisinin seçildiği
+      ölçülmedi, çünkü simülasyon "en ucuz statı al" davranışı kullanıyor.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="snum">05</span><h2>Enerji bütçesi</h2></div>
+  <p class="slead">Tüketim seviye başına <code>×1.30</code>, güç
+  <code>×1.25</code>. Jeneratör bilerek geriden gelir — kaç komponenti
+  besleyebildiğin ona ne kadar yatırdığına bağlı. Enerji, kaynaktan bağımsız
+  ikinci bir kilit.</p>
+
+  <div class="tscroll">
+    <table>
+      <thead><tr>
+        <th>Stat seviyesi</th><th class="n">Sv0</th><th class="n">Sv1</th>
+        <th class="n">Sv3</th><th class="n">Sv5</th><th class="n">Sv8</th><th class="n">Sv10</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Güç <code>1.25^sv</code></td><td class="n">1.00</td><td class="n">1.25</td>
+          <td class="n">1.95</td><td class="n">3.05</td><td class="n">5.96</td>
+          <td class="n">9.31</td></tr>
+        <tr><td>Tüketim <code>1.30^sv</code></td><td class="n">1.00</td><td class="n">1.30</td>
+          <td class="n">2.20</td><td class="n">3.71</td><td class="n">8.16</td>
+          <td class="n">13.79</td></tr>
+        <tr class="sep"><td><strong>Güç ÷ tüketim</strong></td><td class="n">1.000</td>
+          <td class="n">0.962</td><td class="n">0.889</td><td class="n">0.822</td>
+          <td class="n">0.731</td><td class="n"><strong>0.676</strong></td></tr>
+      </tbody>
+      <caption>Sv10'da aynı enerjiye %32 daha az güç alınıyor. Tüketim
+      komponentin <em>en yüksek</em> iz seviyesine bağlı, izlerin toplamına değil —
+      7 izli Hangar aksi hâlde 2 izli turretten çok daha fazla yerdi.</caption>
+    </table>
+  </div>
+
+  <div class="note" style="margin-top:20px">
+    <h3>Kapasitör ayrık: ×2.0 güç, ×0.5 fiyat</h3>
+    <p>Kapasitör bir akış değil <strong>stok</strong>. Üretim/tüketim yarışına
+    hiç girmez, yalnızca ne kadar süre burst yapabildiğini belirler.
+    <code>statStep</code> 1.25 ile ilk seviye 98 metala +12 enerji veriyordu, yani
+    oyundaki en zayıf yükseltmeydi. r15'te seviye başına tamponu <strong>ikiye
+    katlar</strong> oldu ve fiyatı yarıya indi.</p>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="snum">06</span><h2>Düşman modeli</h2></div>
+  <p class="slead">Çöp gemilerin statı levelle büyümez. Bir Swarm 1. levelde
+  neyse 100. levelde de odur. Levelin zorluğu yalnızca <em>kaç tane</em> ve
+  <em>hangi tipler</em> geldiğinden gelir.</p>
+
+  <div class="grid2">
+    <div class="note">
+      <h3>Levelle büyüyen</h3>
+      <ul style="margin-top:8px">
+        <li><strong>Boss gövdesi</strong> <code>500 × 1.0233^(n−1)</code> →
+          Lv100'de 4.890</li>
+        <li><strong>Boss hardpoint</strong> <code>120 ×</code> aynı eğri → 1.174</li>
+        <li><strong>Hardpoint adedi</strong> <code>2 + bölüm/2</code> → bölüm 10'da 7</li>
+        <li><strong>Kaçamak manevra</strong> Lv1'de 0 → Lv25'te tam</li>
+        <li><strong>Manevra kabiliyeti</strong> ×0.7 → ×1.0 (Lv25)</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>Hiç büyümeyen</h3>
+      <ul style="margin-top:8px">
+        <li><strong>Çöp HP ve hasar</strong> — yalnızca zorluk çarpanı</li>
+        <li><strong>Zırh</strong> — artık yalnızca tipin kendi özelliği
+          (Kaleci +12, Obüs +3). <code>EnemyScaling</code>'de zırh alanı
+          <em>hiç yok</em>, ki kimse yeniden beslemesin.</li>
+        <li><strong>Tehdit puanı</strong> — tip başına sabit, dürüst bir para
+          birimi oldu</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:16px">
+    <h3>Kampanya iki ayrı oyuna ayrışıyor</h3>
+    <p>Çöp 20–200 HP'de kalırken boss Lv100'de 4.890'a çıkıyor. Sonuç bilinçli:
+    <strong>çöp kalabalık kontrolü ister</strong> (turret, point defence, alan
+    hasarı), <strong>boss odaklı manuel ateş ister</strong>.</p>
+  </div>
+
+  <div class="formula">zırh eşiği: efektif = max(hasar − zırh, hasar × 0.10) &nbsp;&nbsp;·&nbsp;&nbsp;
+  ışın: zırh saniyede 2 kez ısırır</div>
+  <p class="slead" style="margin-top:12px">Eşik atış <em>başına</em> hasarı
+  ödüllendirir: aynı zırh güçlü tek atışı biraz, zayıf çok atışı tamamen yer.
+  Işının atışı olmadığı için <code>beamArmorBitesPerSecond = 2</code> bir referans
+  sıklık kurar — tamamen bir denge kolu, fiziksel bir gerçek değil.</p>
+</section>
+
+<section>
+  <div class="shead"><span class="snum">07</span><h2>Dalga yapısı</h2></div>
+  <p class="slead">Kompozisyon kuvvet yasasıyla seçilir: ağırlık
+  <code>tehdit^(−α)</code>. α = 0.5 özel bir nokta — adet oranı ile bütçe oranı
+  tam ayna olur.</p>
+
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>Ayar</th><th class="n">Değer</th><th class="w">Ne yapar</th></tr></thead>
+      <tbody>
+        <tr><td><code>compositionAlpha</code></td><td class="n">0.5</td>
+          <td class="w">Swarm, Kaleci'den 5.2 kat kalabalık gelir; Kaleci bütçenin
+          5.2 katını yer. Ortalama gemi maliyeti 9.14 → 7.38.</td></tr>
+        <tr><td><code>surgeAlpha</code></td><td class="n">2.0</td>
+          <td class="w">Cümbüş dalgası: Swarm 729 kat sık seçilir, ortalama maliyet
+          ~2.1'e düşer — aynı bütçe ~3.4 kat gemi.</td></tr>
+        <tr><td><code>surgeLevelInChapter</code></td><td class="n">5</td>
+          <td class="w">Her bölümün 5. leveli. Deterministik: oyuncu kalıbı öğrenip
+          hazırlanabilmeli.</td></tr>
+        <tr><td><code>surgeBudgetShare</code></td><td class="n">0.55</td>
+          <td class="w">Cümbüş bütçe <em>eklemez</em>, yeniden dağıtır — gelir
+          eğrisi etkilenmez, yalnızca levelin şekli değişir.</td></tr>
+        <tr><td><code>waveBudgetGrowth</code></td><td class="n">1.25</td>
+          <td class="w">Her dalga bir öncekinden büyük; level kendi zirvesiyle
+          biter.</td></tr>
+        <tr><td><code>waveClearRatio</code></td><td class="n">0.90</td>
+          <td class="w">Dalganın %90'ı yok edilince sonraki gelir. Son dalgaya
+          uygulanmaz — level sınırında kayıt alınıyor.</td></tr>
+        <tr><td>Açılış dalgaları</td><td class="n">1 · 3 · 3</td>
+          <td class="w">Level 1 elle yazılı; formül üçüncü dalgadan devralır.</td></tr>
+        <tr><td>Dalga sayısı</td><td class="n">3 / 4</td>
+          <td class="w">Lv50'den sonra 4 — yoksa tek dalga sahneye sığmaz.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="shead"><span class="snum">08</span><h2>Ölçülmesi gerekenler</h2></div>
+  <p class="slead">Bu sayfadaki her şey aritmetik. Aşağıdakiler aritmetikle
+  cevaplanamaz ve hiçbiri henüz ölçülmedi.</p>
+
+  <div class="note crit">
+    <h3>Simülasyon Hangar'ın 7 izini hiç görmüyor</h3>
+    <p><code>SimShopper</code> satın alınabilir izleri
+    <code>ComponentCatalog.StatTracksFor</code>'dan okuyor; o metot
+    <code>ComponentType.Hangar</code> için <strong>null</strong> dönüyor. Oysa
+    oyun 7 Hangar izi satıyor (üretim hızı, gemi HP, ateş hızı, hurda, hız,
+    toplayıcı, savaşçı) ve bunların listesi <code>UpgradeUI</code>'ın içinde elle
+    yazılı.</p>
+    <p>Etkisi küçük değil: <strong>47.999 kaynak</strong> değerinde yükseltme,
+    yani her şeyi maxlama maliyetinin %19'u, sahte oyuncunun görmediği bir yerde
+    duruyor. Hangar üretim hızı ve savaşçı adedi doğrudan DPS satıyor, yani
+    ölçülen oyuncu gücü sistematik olarak <em>düşük</em> çıkıyor olabilir.</p>
+    <p><code>ComponentCatalog</code>'un kendi doküman notu bu listeyi neden orada
+    tuttuğunu açıklıyor: "iki yerde yazılsaydı biri diğerinden sapar ve simülasyon
+    oyunda OLMAYAN bir izi satın alırdı." Burada sapma ters yönde oldu.</p>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="note warn">
+      <h3>Config ile belge arasındaki sapmalar</h3>
+      <ul style="margin-top:8px">
+        <li><code>armorStatCostFactor</code>: belgede 3.0, kodda <strong>2.0</strong> (r19)</li>
+        <li>Kampanya geliri: belgede ≈45.800, hesap <strong>66.080</strong></li>
+        <li>Lv100 level geliri: belgede ~2.070, hesap <strong>2.836</strong></li>
+        <li>Belgedeki ayar tablosunda <code>platingStatCostFactor</code>,
+          <code>capacitorStatStep</code> ve <code>hullBonusScale</code> hiç yok</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>Hedef eğriler — "denge" ne demek</h3>
+      <ul style="margin-top:8px">
+        <li>Level süresi <strong>3–4 dk</strong> — asteroit geliri buna dayanıyor</li>
+        <li>Oyuncu/düşman güç oranı <strong>4–5 arası düz</strong></li>
+        <li>Kaynak yanması <strong>&lt;%15</strong></li>
+        <li>Bir tipin hasar payı <strong>&lt;%30</strong></li>
+        <li>Tehdit tahmin hatası <strong>R² &gt; 0.8</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:16px">
+    <h3>Simülasyonun hiç görmediği şeyler</h3>
+    <p>Bunlar hakkında ölçüme dayanarak sonuç çıkarılamaz: boost hiç
+    kullanılmıyor, turret uzmanlaşması hiç satın alınmıyor, Hangar izleri
+    görünmüyor, ölüm sonrası devam yok, sahte oyuncunun hedef seçimi turretlerin
+    formülü. İsabet modeli insandan ölçülmüş <strong>tek bir orana (%52)</strong>
+    kalibre edildi — dokunmatik veya farklı bir oyuncu için geçerli değil.</p>
+  </div>
+
+  <div class="note warn" style="margin-top:16px">
+    <h3>Kristal hâlâ en dar kaynak</h3>
+    <p>Kalkanın iki izi tek kristal harcayan yükseltmeler ve her biri
+    <strong>15.542</strong> tutuyor. Kristal geliri yalnızca kalkanlı
+    düşmanlardan ve %12'lik asteroit şansından geliyor — yani kampanya gelirinin
+    66.080'i tek bir havuz değil. Kristal arzının kalkan talebini karşılayıp
+    karşılamadığı ölçülmedi.</p>
+  </div>
+</section>
+
+<footer>
+  Starfarer · Unity 6.3 LTS · 100 level, 10 bölüm, 10 boss. Sayılar
+  <code>BalanceConfig.cs</code>, <code>LevelCurve.cs</code> ve
+  <code>ComponentCatalog.cs</code>'den 428fd02 (Build 37) itibarıyla hesaplandı.
+  Kararların gerekçeleri <code>CLAUDE.md</code>'de, ölçüm akışı
+  <code>denge-olc</code> becerisinde duruyor.
+</footer>
+
+</div>
+</body>
+</html>
