@@ -37,6 +37,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
 
     // Kalkan
     float         _shieldHP;
+    WeaponType    _lastHitWeapon;   // ölüm sesi için: lazerle ölen gemi daha sessiz patlar
     float         _maxShieldHP;
     GameObject    _shieldVisual;   // küresel kalkan kabuğu
     float         _shieldRadius;   // kabuğun dünya yarıçapı — çarpma parlaması buna oturur
@@ -1217,6 +1218,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         // patlama aynı gemiye 12 kıymık yazıyor.
         if (_healthBar.currentHealth <= 0f) return;
         if (IsPhased) return;   // Hayalet: faz sırasında hiçbir şey geçmez
+        _lastHitWeapon = weaponType;
 
         // Zırh EŞİĞİ dirençlerden ÖNCE, atış başına uygulanır. Sıra önemlidir:
         // zırh ham atışı budar, dirençler kalanı ölçekler. Ters sırada olsaydı
@@ -1258,6 +1260,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         if (_healthBar == null) return;
         if (_healthBar.currentHealth <= 0f) return;   // bkz. TakeDamage
         if (IsPhased) return;
+        _lastHitWeapon = weaponType;
 
         float shot = armorPreApplied
             ? amount
@@ -1666,14 +1669,20 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
     /// ölçüsünü alıyor). Ölçü √(en × boy) piksel: Swarm (44×12) 23, Armored
     /// (80×55) 66. Sınıf içinde size ince ayarı verir, sınıflar ayrı dosyadır —
     /// tek bir dosyayı perdeyle büyütmek küçük patlamayı yalnızca pesleştirirdi.
+    ///
+    /// Lazerle ölen gemi YARI düzeyde patlar: ışın bir dalgayı art arda eritir,
+    /// her ölüm tam düzeyde çalınca patlamalar lazerin sesini bastırıyordu.
     /// </summary>
     void PlayDeathSound()
     {
         float px = Mathf.Sqrt(data.bodyWidth * data.bodyHeight);
         SfxId id = px < 33f ? SfxId.ExpSmall : px < 50f ? SfxId.ExpMedium : SfxId.ExpLarge;
         float size = px < 33f ? px / 28f : px < 50f ? px / 42f : px / 62f;
-        Sfx.Play(id, transform.position, size);
+        float vol = _lastHitWeapon == WeaponType.Laser ? LaserKillVolume : 1f;
+        Sfx.Play(id, transform.position, size, vol);
     }
+
+    const float LaserKillVolume = 0.5f;
 
     void SpawnDebris()
     {

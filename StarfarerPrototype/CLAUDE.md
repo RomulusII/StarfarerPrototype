@@ -3373,7 +3373,7 @@ kaydırırdı. Kayıt `Random.state`'i geri yüklüyor ve dünya o diziyle sür�
 | Düşman | Kinetic / Cannon / Rocket ayrı; lazer ışını `en_laser`; komponent atışı `en_component`; bomba bırakma `en_bomb_drop`; boss hardpoint'i `boss_fire` | `EnemyBot`, `BossShip` |
 | Çarpma | **her mermi**, yüzeye göre: gövde, kalkan, kaya, komponent. Ses de rengin kuralını izler: ÇARPILANI anlatır. Boyu hasardan türer | `HitEffect.SpawnImpact` |
 | Oyuncuya isabet | genel çarpmanın ÜSTÜNE gövde `player_hull_hit` ve kalkan `player_shield_hit` ayrı. Kalkan bu vuruşla sıfıra inerse `player_shield_down` | `PlayerShip.TakeDamage` |
-| Gemi ölümü | gövde ölçüsünden üç boy: √(en×boy) < 33 küçük, < 50 orta, üstü büyük. Sınıf içinde size ince ayar verir | `EnemyBot.PlayDeathSound` |
+| Gemi ölümü | gövde ölçüsünden üç boy: √(en×boy) < 33 küçük, < 50 orta, üstü büyük. Sınıf içinde size ince ayar verir. Son darbe lazerdense (`WeaponType.Laser`, turret lazeri dahil) YARI düzeyde çalar: ışın bir dalgayı art arda eritir, tam düzeydeki patlamalar lazeri bastırıyordu. Yalnızca düzey düşer, perde değişmez (`Sfx.Play`'in `volume` parametresi) | `EnemyBot.PlayDeathSound` |
 | Boss | geliş `move_boss_arrive` (kayıttan dönüşte çalmaz); hardpoint yıkımı `exp_medium`; ölüm sekansında parça başına `exp_boss_piece`, sonunda `exp_boss_final` | `BossShip` |
 | Alan hasarı | güdümlü roket `exp_rocket`, nükleer `exp_nuke`. Ayrım yarıçaptan: ≥ 2.5 (nükleer 3.2, roket 1.2; yarıçap yükseltilmiyor). Ayrı bir alan kayda girmesi gereken bir durum olurdu | `TurretBullet.Explode` |
 | Flak | `exp_flak` | `TurretBullet.Detonate` |
@@ -3391,6 +3391,17 @@ fona dönüşürdü. Onun yerine üç vurgu var:
 | Kaçış manevrası `move_evade` | `ShipBrain` saldırıdan kopup kaçışa geçtiği AN. Her seferinde çalmaz, %35 zarla. Yalnızca kamera görüyorsa çalar. Bütün gemiler tek 1.8 sn aralığı paylaşır |
 | Hangardan kalkış `move_launch` | savaşçı ve toplayıcı, her kalkışta |
 | Dalga girişi `move_wave` | `FormationGroup`'un ilk üyesi kadraja girdiği AN, grup başına bir kez. Düşmanlar kadraj dışında doğuyor: doğumda çalsaydı ses gemiler görünmeden saniyeler önce gelirdi. Kollar hâlinde gelen dalga her kolda dener, 2.5 sn aralık seyreltir. Kayıttan dönen grup "gelmiş" sayılır |
+
+**Tını kuralları (oyuncu geri bildirimi, Build 35):**
+
+- Lazer sesinde **saf sinüs yok.** İlk sürümde 8 Hz titreyen 880 Hz'lik ve
+  alçalan 2300 Hz'lik sinüsler vardı; kulakta "tencereye vurulmuş" gibi
+  çınlıyordu. Şimdi ortak `buzz` gövdesi: 112 Hz (turret 150 Hz) testere + alt
+  oktav kare, 50 Hz genlik titremesi, sertleştirme — "bzzz".
+- Hareket seslerinde **osilatör yok.** Yükselen testere tonu siren / alarm
+  gibi ("vuiiiy") duyuluyordu. Şimdi ortak `passby`: yalnızca gürültü, merkezi
+  çıkıp inen geniş bant (Q 0.6–0.9) + kahverengi uğultu — rüzgâr, geçen uçak.
+  Boss gelişi (derin korna) bu kuralın dışında, beğenildi.
 
 ### Arayüz
 

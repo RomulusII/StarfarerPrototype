@@ -65,6 +65,7 @@ public class SfxManager : MonoBehaviour
         public int     Count;
         public Vector2 Pos;
         public float   Size;
+        public float   Gain;    // çağıranın ses çarpanı — aynı karedeki isteklerin en yükseği
         public float   Pan;
         public float   Dist;    // ekran merkezine uzaklık — en yakın istek temsil eder
         public bool    Ui;
@@ -117,7 +118,7 @@ public class SfxManager : MonoBehaviour
 
     // ── İstek ─────────────────────────────────────────────────────────────────
 
-    internal void Request(SfxId id, Vector2 pos, float size, bool ui)
+    internal void Request(SfxId id, Vector2 pos, float size, bool ui, float gain)
     {
         int i = (int)id;
         var def = SfxTable.Get(id);
@@ -138,11 +139,12 @@ public class SfxManager : MonoBehaviour
         if (p.Count == 0)
         {
             _dirty.Add(i);
-            p.Pos = pos; p.Size = size; p.Pan = pan; p.Dist = dist; p.Ui = ui;
+            p.Pos = pos; p.Size = size; p.Gain = gain; p.Pan = pan; p.Dist = dist; p.Ui = ui;
         }
         else
         {
             if (size > p.Size) p.Size = size;
+            if (gain > p.Gain) p.Gain = gain;
             if (dist < p.Dist) { p.Pos = pos; p.Pan = pan; p.Dist = dist; }
         }
         p.Count++;
@@ -211,7 +213,7 @@ public class SfxManager : MonoBehaviour
         _lastPlayed[i]  = now;
 
         float size  = Mathf.Clamp(p.Size, 0.3f, 3f);
-        float vol   = def.Volume * master;
+        float vol   = def.Volume * master * Mathf.Clamp01(p.Gain);
         vol *= Mathf.Min(1.6f, 1f + 0.3f * Mathf.Log(p.Count, 2f));
         vol *= Mathf.Clamp(0.6f + 0.4f * size, 0.5f, 1.4f);
 

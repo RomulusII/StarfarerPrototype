@@ -54,6 +54,34 @@ function clank(r, base, dur, n = 4) {
   return modal(N(dur), fs, ds);
 }
 
+/**
+ * Elektrik vızıltısı ("bzzz"): kalın testere + alt oktav kare, 50 Hz'lik
+ * genlik titremesi ve sertleştirme. Saf sinüs YOK — tek başına sinüs kulakta
+ * çan / tencere gibi çınlıyordu.
+ */
+function buzz(r, n, f) {
+  const a = osc(n, "saw", f), b = osc(n, "square", f * 0.502, { duty: 0.3 });
+  const body = lp(mix(n, [a, 0.55], [b, 0.35]), J(r, 2600, 0.1), 0.9);
+  return drive(trem(body, J(r, 50, 0.1), 0.55), 2.2);
+}
+
+/**
+ * Geçen uçak / rüzgâr: yalnızca gürültü, ton yok. Bant geçiren filtre
+ * merkezi lo'dan hi'ye çıkıp geri iner (yaklaşma–uzaklaşma), düşük Q ile
+ * geniş bant kalır; dar bant ya da osilatör siren gibi duyuluyordu.
+ */
+function passby(r, { dur, lo, hi, peak = 0.55, q = 0.8, color = "pink", rumble = 0.4 }) {
+  const n = N(dur), pk = J(r, peak, 0.1) * dur;
+  const bell = t => t < pk ? Math.sin(Math.PI / 2 * t / pk) ** 2
+                           : Math.cos(Math.PI / 2 * Math.min(1, (t - pk) / (dur - pk))) ** 2;
+  const L = J(r, lo, 0.12), H = J(r, hi, 0.12);
+  const air = bp(noise(n, r, color), t => L + (H - L) * bell(t), q);
+  const ru = lp(noise(n, r, "brown"), t => 120 + 260 * bell(t));
+  const out = mix(n, [air, 1], [ru, rumble]);
+  for (let i = 0; i < n; i++) out[i] *= 0.08 + 0.92 * bell(i / S.SR);
+  return env(out, { att: 0.01, dec: dur, curve: 0.6 });
+}
+
 // ── Tarifler ───────────────────────────────────────────────────────────────
 
 const sounds = {
@@ -70,12 +98,12 @@ const sounds = {
     return drive(mix(n, [crack, 0.7], [zing, 0.25], [body, 0.35], [thump, 0.9]), 1.4);
   }},
 
-  // Ana lazer: sürekli uğultu (döngü). İki testere 1 Hz vuruşla + parlak üst ses.
+  // Ana lazer: sürekli elektrik vızıltısı "bzzz" (döngü) + kıvılcım çıtırtısı.
   gun_laser_loop: { variants: 1, loop: true, gen: r => makeLoop(n => {
-    const a = osc(n, "saw", 220), b = osc(n, "saw", 221.5);
-    const top = trem(osc(n, "sine", 880), 8, 0.5);
-    const hiss = bp(noise(n, r), 3000, 2);
-    return mix(n, [lp(mix(n, [a, 0.5], [b, 0.5]), 1600), 0.6], [top, 0.25], [hiss, 0.12]);
+    const z = buzz(r, n, 112);
+    const sp = hp(crackle(n, r, 22, { tail: 18 }), 2500);
+    const hiss = bp(noise(n, r), 4200, 1.2);
+    return mix(n, [z, 0.75], [sp, 0.18], [hiss, 0.07]);
   }, 1.0) },
 
   // Plazma şarjı: titreşen tını + tıslama (döngü; perdeyi oyun yükseltir)
@@ -137,14 +165,12 @@ const sounds = {
     return mix(n, [a, 0.6], [b, 0.3]);
   }},
 
-  // Lazer turreti: ışın vızıltısı (ışın 1.5 sn yanar, ses kısa bir zap + kuyruk)
+  // Lazer turreti: ana lazerle aynı "bzzz", daha ince ve kısa (ışın 1.5 sn yanar)
   tur_laser: { variants: 4, gen: r => {
-    const d = J(r, 0.35, 0.1), n = N(d);
-    const z = env(lp(osc(n, "saw", J(r, 760, 0.08), { vib: { rate: 40, depth: 0.03 } }), 3000),
-                  { att: 0.005, hold: 0.05, dec: d - 0.06, curve: 1.6 });
-    const top = env(osc(n, "sine", sweep(J(r, 2300, 0.08), 1700, d)), { dec: d, curve: 2 });
-    const h = env(hp(noise(n, r), 4000), { dec: d * 0.5 });
-    return mix(n, [z, 0.5], [top, 0.25], [h, 0.12]);
+    const d = J(r, 0.32, 0.1), n = N(d);
+    const z = env(buzz(r, n, J(r, 150, 0.1)), { att: 0.004, hold: 0.06, dec: d - 0.065, curve: 1.6 });
+    const zap = env(hp(noise(N(0.04), r), 3500), { dec: 0.04 });
+    return mix(n, [z, 0.8], [zap, 0.3]);
   }},
 
   tur_plasma: { variants: 4, gen: r => {
@@ -361,31 +387,14 @@ const sounds = {
 
   // ---- Hareket (kasıtlı olarak SEYREK çalınır) ----
 
-  // Kaçış manevrası: kısa itki patlaması
-  move_evade: { variants: 4, gen: r => {
-    const d = J(r, 0.5, 0.1), n = N(d);
-    const w = whoosh(r, { dur: d, f0: 900, f1: 1600, q: 1.4, att: 0.06, curve: 2 });
-    const rum = env(lp(noise(n, r, "brown"), 250), { att: 0.05, dec: d - 0.05, curve: 2 });
-    return mix(n, [w, 0.8], [rum, 0.5]);
-  }},
+  // Kaçış manevrası: kısa hava hışırtısı
+  move_evade: { variants: 4, gen: r => passby(r, { dur: J(r, 0.5, 0.1), lo: 500, hi: 1500, peak: 0.45, q: 0.9, rumble: 0.35 }) },
 
-  // Hangardan kalkış: yükselen tıslama + motor tonu
-  move_launch: { variants: 3, gen: r => {
-    const d = J(r, 0.8, 0.08), n = N(d);
-    const w = whoosh(r, { dur: d, f0: 500, f1: 2400, q: 1.1, att: 0.1, curve: 1.8 });
-    const e = env(lp(osc(n, "saw", sweep(J(r, 160, 0.1), 480, d)), 1500), { att: 0.08, dec: d - 0.08, curve: 1.8 });
-    return mix(n, [w, 0.7], [e, 0.3]);
-  }},
+  // Hangardan kalkış: kısa jet geçişi — rüzgâr, ton yok
+  move_launch: { variants: 3, gen: r => passby(r, { dur: J(r, 0.6, 0.08), lo: 350, hi: 1800, peak: 0.4, q: 0.75, rumble: 0.45 }) },
 
-  // Dalga girişi: kabaran "warp" — yavaş açılan filtre, ani bitiş
-  move_wave: { variants: 3, gen: r => {
-    const d = J(r, 1.3, 0.08), n = N(d), att = d * 0.65;
-    const s = env(lp(osc(n, "saw", sweep(J(r, 110, 0.1), 620, att)), sweep(300, 4000, att)),
-                  { att, dec: d - att, curve: 2 });
-    const ns = env(bp(noise(n, r), sweep(400, 3000, att), 1), { att, dec: d - att, curve: 2.2 });
-    const th = env(osc(N(0.35), "sine", sweep(90, 40, 0.3)), { dec: 0.35 });
-    return mix(n, [s, 0.45], [ns, 0.4], [th, 0.8, att]);
-  }},
+  // Dalga girişi: uzak uçak filosu geçer — derin rüzgâr + uğultu, ton yok
+  move_wave: { variants: 3, gen: r => passby(r, { dur: J(r, 1.35, 0.08), lo: 180, hi: 1100, peak: 0.6, q: 0.6, color: "pink", rumble: 0.7 }) },
 
   // Boss gelişi: derin korna, yavaş kabarır
   move_boss_arrive: { variants: 3, gen: r => {

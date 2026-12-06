@@ -66,18 +66,20 @@ public static class Sfx
     }
 
     /// <summary>Dünyada bir olay. <paramref name="size"/> 1 = tablodaki ses; büyük
-    /// olay biraz daha gür ve pes, küçük olay biraz daha cılız ve tiz.</summary>
-    public static void Play(SfxId id, Vector2 pos, float size = 1f)
+    /// olay biraz daha gür ve pes, küçük olay biraz daha cılız ve tiz.
+    /// <paramref name="volume"/> yalnızca ses düzeyini çarpar, perdeye dokunmaz
+    /// (örnek: lazerle ölen geminin patlaması yarı düzeyde).</summary>
+    public static void Play(SfxId id, Vector2 pos, float size = 1f, float volume = 1f)
     {
         if (Muted) return;
-        SfxManager.Get()?.Request(id, pos, size, ui: false);
+        SfxManager.Get()?.Request(id, pos, size, ui: false, volume);
     }
 
     /// <summary>Arayüz sesi: konumsuz, duraklatmadan ve kameradan etkilenmez.</summary>
     public static void Ui(SfxId id)
     {
         if (Muted) return;
-        SfxManager.Get()?.Request(id, Vector2.zero, 1f, ui: true);
+        SfxManager.Get()?.Request(id, Vector2.zero, 1f, ui: true, 1f);
     }
 
     static Camera _cam;
