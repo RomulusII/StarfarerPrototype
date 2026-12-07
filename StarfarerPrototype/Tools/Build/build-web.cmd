@@ -71,9 +71,22 @@ if not "%CODE%"=="0" (
 rem Paket oyunla AYNI klasorde durur: IIS yapilandirmasi ust klasore dogru
 rem islemiyor, sablonun web.config'i .apk eslemesini yalnizca kendi klasoru
 rem icin veriyor. Ayrinti index.html icindeki APK notunda.
+rem
+rem apk.json APK'nin build numarasini tasir; telefondaki uygulama acilista onu
+rem okuyup "yeni surum var" der (ApkUpdateCheck). Numara WEB build'inin degil
+rem APK'nin numarasidir: APK'siz bir web dagitiminda APK eski kalir, web'in
+rem numarasini yazmak telefonu sonsuza dek "guncelle" demeye zorlardi.
+rem Onceki build'den kalan apk.json yeni paketin yaninda yalan soylemesin.
+if exist "%PROJ%\Builds\Web\apk.json" del /q "%PROJ%\Builds\Web\apk.json"
 if exist "%PROJ%\Builds\Android\Starfarer.apk" (
   copy /y "%PROJ%\Builds\Android\Starfarer.apk" "%PROJ%\Builds\Web\Starfarer.apk" >nul
   echo APK kopyalandi: Builds\Web\Starfarer.apk
+  if exist "%PROJ%\Builds\Android\Starfarer.apk.json" (
+    copy /y "%PROJ%\Builds\Android\Starfarer.apk.json" "%PROJ%\Builds\Web\apk.json" >nul
+    echo APK surum bilgisi: Builds\Web\apk.json
+  ) else (
+    echo APK surum bilgisi yok ^(numarasiz APK^) - guncelleme kontrolu bu APK'yi gormez
+  )
 ) else (
   echo APK yok, atlandi ^(sayfadaki link gorunmeyecek^)
 )

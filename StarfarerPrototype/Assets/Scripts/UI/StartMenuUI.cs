@@ -46,6 +46,7 @@ public class StartMenuUI : MonoBehaviour
     Text             _levelText;
     int              _startLevel = 1;
     Button           _startBtn, _freeBtn;
+    Button           _updateBtn;
 
     // İki dokunuşlu "yeni oyun" onayı: bekleyen düğme ve özgün etiketi.
     const float ConfirmWindow = 4f;
@@ -63,6 +64,7 @@ public class StartMenuUI : MonoBehaviour
     // modun iki kapısı, renk hangi moda ait olduklarını söylüyor.
     static readonly Color FreeColor     = new Color(0.28f, 0.24f, 0.12f);
     static readonly Color ConfirmColor  = new Color(0.55f, 0.18f, 0.14f);
+    static readonly Color UpdateColor   = new Color(0.62f, 0.42f, 0.06f);
 
     /// <summary>Menüyü kurar ve gösterir. Seçim yapılınca onStart çağrılır.</summary>
     public static StartMenuUI Show(Action<GameMode> onStart)
@@ -147,6 +149,8 @@ public class StartMenuUI : MonoBehaviour
                  new Vector2(0f, 0.06f), new Vector2(1f, 0.11f));
 
         BuildVersionLabel();
+
+        BuildUpdateButton();
 
         RefreshDifficultyButtons();
 
@@ -240,6 +244,48 @@ public class StartMenuUI : MonoBehaviour
                            new Color(0.45f, 0.52f, 0.66f),
                            new Vector2(0.66f, 0.745f), new Vector2(0.99f, 0.845f));
         txt.alignment = TextAnchor.MiddleLeft;
+    }
+
+    /// <summary>
+    /// Telefonda yeni APK varsa sürüm yazısının hemen altında GÜNCELLE düğmesi
+    /// (bkz. <see cref="ApkUpdateCheck"/>). Yalnızca Android paketinde; kontrol
+    /// oturumda bir kez yapılır, dil değişip menü yeniden kurulunca sonuç
+    /// önbellekten gelir.
+    ///
+    /// Düğme kontrol bitince EKLENİR, yer tutucu yoktur: diğer düğmelerin
+    /// yerleşiminden bağımsız bir köşede durduğu için ortaya çıkması hiçbir
+    /// şeyi kaydırmaz (DEVAM ET'in sabit durma gerekçesi burada geçerli değil).
+    /// </summary>
+    void BuildUpdateButton()
+    {
+        if (!ApkUpdateCheck.Supported) return;
+
+        if (!ApkUpdateCheck.Done)
+        {
+            StartCoroutine(ApkUpdateCheck.Run(() =>
+            {
+                // Menü bu arada kapanmış ya da dil değişip yeniden kurulmuş olabilir.
+                if (this != null && _panel != null && _updateBtn == null) BuildUpdateButton();
+            }));
+            return;
+        }
+
+        if (!ApkUpdateCheck.Available) return;
+
+        _updateBtn = MakeButton("UpdateButton", Loc.T("menu.update", ApkUpdateCheck.RemoteBuild), 22,
+                                UpdateColor,
+                                new Vector2(0.70f, 0.675f), new Vector2(0.97f, 0.74f),
+                                OnUpdatePressed);
+    }
+
+    void OnUpdatePressed()
+    {
+        ApkUpdateCheck.Open();
+        // Uygulama arka plana geçer, tarayıcı indirir; geri dönen oyuncu ne
+        // olduğunu görsün — düğme ikinci kez basılabilir kalır (indirme iptal
+        // olduysa).
+        var label = _updateBtn != null ? _updateBtn.GetComponentInChildren<Text>() : null;
+        if (label != null) { label.text = Loc.T("menu.update.opened"); label.fontSize = 18; }
     }
 
     /// <summary>
@@ -351,6 +397,7 @@ public class StartMenuUI : MonoBehaviour
 
         // Bekleyen onay eski canvas'ın düğmesine bağlı; yeniden kurulumda kaybolur.
         _confirmBtn = null;
+        _updateBtn  = null;
 
         Loc.Language = lang;
 

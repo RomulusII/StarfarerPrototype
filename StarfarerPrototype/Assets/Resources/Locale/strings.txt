@@ -29,6 +29,8 @@ menu.freeplay.hint	Serbest mod: bölüm sistemi olmadan sürekli düşman akış
 menu.continue.none	DEVAM ET	CONTINUE	FORTSETZEN
 menu.freeplay.continue	DEVAM ET  (Dalga {0})	CONTINUE  (Wave {0})	FORTSETZEN  (Welle {0})
 menu.newConfirm	KAYIT SİLİNECEK — TEKRAR BAS	SAVE WILL BE ERASED — TAP AGAIN	SPIELSTAND WIRD GELÖSCHT — NOCHMAL
+menu.update	GÜNCELLE  (b{0})	UPDATE  (b{0})	AKTUALISIEREN  (b{0})
+menu.update.opened	TARAYICIDA İNDİRİLİYOR	DOWNLOADING IN BROWSER	WIRD IM BROWSER GELADEN
 
 # ── Oyun içi HUD ─────────────────────────────────────────────────────────────
 hud.boost.shield	KALKAN\nBOOST	SHIELD\nBOOST	SCHILD\nBOOST
