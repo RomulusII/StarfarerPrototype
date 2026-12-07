@@ -2086,18 +2086,39 @@ turretin Sv4'teki menzili. Menzil üçüncü bir stat izine bağlandı
 | Füze (35) | 21 | 24.5 | 28 | 31.5 | 35 | 38.5 |
 | Enerji (56) | 33.6 | 39.2 | 44.8 | 50.4 | 56 | 61.6 |
 
+**Point Defence ve Flak ayrı, dar bir eğri izler** (denge r21,
+`shortTurretRangeStep`): kısa menzilleri kimlikleri olduğu için Sv0 katalog
+menzilidir — düşürülmez — ve her seviye yalnızca **+%5** ekler.
+
+    menzil = katalog menzili × (1 + 0.05 × sv)        sv 0…5
+
+| Sv | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Çarpan | %100 | %105 | %110 | %115 | %120 | %125 |
+| Point Defence (10.4) | 10.4 | 10.9 | 11.4 | 12.0 | 12.5 | **13.0** |
+| Flak (8) | 8 | 8.4 | 8.8 | 9.2 | 9.6 | **10** |
+
+Aşırı olmadığının ölçüsü: tavanda bile ikisi de diğer turretlerin **Sv0**
+menzilinin (16.2) altında kalır, yani "en kısa menzilli turretler" kimliği
+hiçbir yükseltme bileşiminde bozulmaz. Flak tavanda ana geminin 2.5 boyu
+(eskiden 2). PD'nin hedefleme menzili sabit bir sayı (`PDRange`) ama mermi
+ömrü onunla aynı oranda büyür — mermi menzilin ucuna varamazsa menzili
+artırmak işlevsiz kalırdı. Obüs ~11 birimde durur; öndeki slottaki PD ona
+Sv0'da da yetişiyordu (slotlar ±1.3), yani PD izi yeni bir hedef sınıfı açmaz.
+
 | Karar | Gerekçe |
 |---|---|
 | **Toplamsal** adım, statStep değil | Çarpımsal 1.25 ile Sv2 %94, Sv3 eski menzili geçerdi — iz iki tıkta biterdi |
 | **Tavan 5** (`turretRangeCap`, `ShipComponentBase.MaxLevelFor`) | Menzil bir eşik kararı (Obüs'e yetişiyor mu), ince ayar değil; bilgisayarın tavanı 3 ile aynı gerekçe |
 | Ömrü çarpar, **hızı değil** | Menzil = ömür × hız; hız nişan hissinin parçası (bkz. "Mermi Hızı") |
-| **Point Defence ve Flak'te iz yok** | İkisinin kısa menzili kimlikleri; iz listelenmez (`HasRangeTrack`) |
+| **Point Defence ve Flak'te ayrı eğri** (r21) | Kısa menzil kimlikleri: Sv0 düşürülmez, adım yarı (%5). r20'de izleri hiç yoktu |
 | Fiyat diğer turret izleriyle **aynı taban** | Sonuna kadar 570 metal; hasar izinin (7.543) onda biri |
 | Enerji kuralı aynı (en yüksek iz) | Menzili Sv5'e çekmek tüketimi 1.3⁵ yapar — hasar izi zaten oradaysa bedava |
 
-Uzmanlaşma değiştiren turret menzil seviyesini korur; PD/Flak'e geçince iz
-uykuya yatar (etkisi yok) ama en yüksek iz kuralında hâlâ sayılır. Geri
-dönünce etkisi geri gelir. **Oyunda denenmedi** — erken bölümlerde %60'lık
+Uzmanlaşma değiştiren turret menzil seviyesini korur; PD/Flak'e geçince aynı
+seviye dar eğriden okunur (Sv3 uzun turrette %90, PD'de %115), geri dönünce
+uzun eğriye döner. r20'de iz PD/Flak'te uyuyor ama enerjide sayılıyordu; artık
+her uzmanlaşmada bir etkisi var. **Oyunda denenmedi** — erken bölümlerde %60'lık
 menzilin turretleri yalnızca gemiye yaklaşan düşmanlara bağlaması isteniyor;
 Obüs (menzil 10.5) Sv0 raylı topun (16.2) içinde kalıyor.
 

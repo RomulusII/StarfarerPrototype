@@ -114,29 +114,50 @@ public class TurretController : ShipComponentBase
 
     /// <summary>
     /// Point Defence ve Flak'in kısa menzili KİMLİKLERİDİR — bombayı kalkana
-    /// varmadan karşılamak / ana geminin iki boyu kadar yakın savunma. İkisinde
-    /// menzil izi yoktur ve katalog menzili olduğu gibi kullanılır.
+    /// varmadan karşılamak / ana geminin iki boyu kadar yakın savunma. Menzil
+    /// izleri bu yüzden ayrı bir eğri izler: Sv0 katalog menzili (düşürülmez),
+    /// seviye başına yalnızca +%5, tavan %125. En uzun hâlleri (PD 13, Flak 10)
+    /// bile diğer turretlerin Sv0 menzilinin (16.2) altında kalır.
     /// </summary>
-    public bool HasRangeTrack => HasRangeTrackFor(specType);
+    public bool IsShortRange => IsShortRangeSpec(specType);
 
-    public static bool HasRangeTrackFor(TurretSpecType spec) =>
-        spec != TurretSpecType.PointDefence && spec != TurretSpecType.Flak;
+    public static bool IsShortRangeSpec(TurretSpecType spec) =>
+        spec == TurretSpecType.PointDefence || spec == TurretSpecType.Flak;
 
-    /// <summary>Katalog menziline uygulanan menzil izi çarpanı (0.6 … 1.1).</summary>
-    public float RangeScale => HasRangeTrack
-        ? BalanceConfig.Instance.TurretRangeScale(GetStatLevel(RangeKey))
-        : 1f;
+    /// <summary>
+    /// Katalog menziline uygulanan menzil izi çarpanı: uzun menzilli turretlerde
+    /// 0.6 … 1.1, PD ve Flak'te 1.0 … 1.25.
+    /// </summary>
+    public float RangeScale
+    {
+        get
+        {
+            var cfg = BalanceConfig.Instance;
+            int lv  = GetStatLevel(RangeKey);
+            return IsShortRange ? cfg.ShortTurretRangeScale(lv) : cfg.TurretRangeScale(lv);
+        }
+    }
+
+    /// <summary>İz çarpanı uygulanmadan menzil (PD'de hedefleme menzili).</summary>
+    public float CatalogRange => specType == TurretSpecType.PointDefence
+        ? PDRange
+        : bulletLifeTime * bulletSpeed;
+
+    /// <summary>Menzil izinin bir seviyesinin kattığı mesafe (birim).</summary>
+    public float RangeStepUnits => CatalogRange * (IsShortRange
+        ? BalanceConfig.Instance.shortTurretRangeStep
+        : BalanceConfig.Instance.turretRangeStep);
 
     /// <summary>
     /// Merminin GERÇEK ömrü. Menzil = ömür × hız olduğu için iz ömrü çarpar,
-    /// hızı değil — hız nişan hissinin parçası (bkz. "Mermi Hızı").
+    /// hızı değil — hız nişan hissinin parçası (bkz. "Mermi Hızı"). PD'de
+    /// hedefleme menzili sabit bir sayı ama ömür onunla AYNI oranda büyür:
+    /// mermi menzilin ucuna varamazsa menzili artırmak işlevsiz kalırdı.
     /// </summary>
     public float EffectiveLifeTime => bulletLifeTime * RangeScale;
 
     /// <summary>Merminin ömrü boyunca gidebildiği mesafe — bunun ötesi vurulamaz.</summary>
-    public float EffectiveRange => specType == TurretSpecType.PointDefence
-        ? PDRange
-        : EffectiveLifeTime * bulletSpeed;
+    public float EffectiveRange => CatalogRange * RangeScale;
 
     /// <summary>Saniyedeki ham hasar. Lazer sürekli ışın olduğu için damage zaten DPS'tir.</summary>
     public float DamagePerSecond => specType == TurretSpecType.Laser

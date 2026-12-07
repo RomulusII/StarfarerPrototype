@@ -1276,10 +1276,8 @@ public class UpgradeUI : MonoBehaviour
     /// </summary>
     void AppendRangeLine(StringBuilder sb, TurretController tc)
     {
-        if (!tc.HasRangeTrack) return;
-        var   cfg  = BalanceConfig.Instance;
         bool  room = tc.GetStatLevel(TurretController.RangeKey) < tc.MaxLevelFor(TurretController.RangeKey);
-        float step = room ? tc.bulletLifeTime * tc.bulletSpeed * cfg.turretRangeStep : 0f;
+        float step = room ? tc.RangeStepUnits : 0f;
         sb.AppendLine(DeltaLineAbs(Loc.T("detail.range"), tc.EffectiveRange,
                                    TurretController.RangeKey, step, ""));
     }
@@ -1336,7 +1334,8 @@ public class UpgradeUI : MonoBehaviour
         return Loc.T("statdesc." + key, up, down, nrg,
                      (cfg.capacitorStatStep - 1f) * 100f,
                      cfg.turretRangeBase * 100f, cfg.turretRangeStep * 100f,
-                     cfg.turretRangeCap, cfg.TurretRangeScale(cfg.turretRangeCap) * 100f);
+                     cfg.turretRangeCap, cfg.TurretRangeScale(cfg.turretRangeCap) * 100f,
+                     cfg.shortTurretRangeStep * 100f, cfg.ShortTurretRangeScale(cfg.turretRangeCap) * 100f);
     }
 
     // =========================================================================

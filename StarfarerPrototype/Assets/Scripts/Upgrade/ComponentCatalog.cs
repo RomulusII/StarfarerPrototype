@@ -116,8 +116,6 @@ public static class ComponentCatalog
     {
         var tracks = StatTracks(type);
         if (tracks == null) return null;
-        if (comp is TurretController tc && !tc.HasRangeTrack)
-            return System.Array.FindAll(tracks, t => t.key != TurretController.RangeKey);
         if (!(comp is RepairUnitComponent ru) || ru.CanTakePlating) return tracks;
         return System.Array.FindAll(tracks, t => t.key != RepairUnitComponent.PlatingKey);
     }

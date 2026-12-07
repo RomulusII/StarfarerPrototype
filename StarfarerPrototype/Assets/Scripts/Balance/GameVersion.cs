@@ -147,6 +147,9 @@ public static class GameVersion
     ///       katalog menzilinin %60'ı + seviye başına %10 (Sv4 eski menzil,
     ///       Sv5 %110). Point Defence ve Flak hariç. Turret isabeti ve hedef
     ///       seçimi önceki revizyonlarla kıyaslanamaz.
+    ///  21 — POINT DEFENCE VE FLAK'E MENZİL İZİ. Sv0 katalog menzili (kısa
+    ///       menzil düşürülmez), seviye başına +%5, tavan %125: PD 10.4 → 13,
+    ///       Flak 8 → 10. PD/Flak menzilli koşular öncekilerle kıyaslanamaz.
     /// </summary>
-    public const int Denge = 20;
+    public const int Denge = 21;
 }

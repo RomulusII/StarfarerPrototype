@@ -239,7 +239,8 @@ public class BalanceConfig : ScriptableObject
     [Header("Turret Menzili (r20)")]
     [Tooltip("Menzil izi Sv0'da turretin katalog menzilinin bu kadarı. Menzil " +
              "eskiden sabitti; düşürülüp bir yükseltme izine bağlandı. Point " +
-             "Defence ve Flak'in kısa menzili kimlikleridir, izleri yoktur.")]
+             "Defence ve Flak'in kısa menzili kimlikleridir, düşürülmez — " +
+             "onların izi ayrı ve dardır (shortTurretRangeStep).")]
     public float turretRangeBase = 0.6f;
 
     [Tooltip("Menzil izinin seviye başına KATKISI (katalog menzilinin oranı, " +
@@ -255,6 +256,17 @@ public class BalanceConfig : ScriptableObject
     /// <summary>Menzil izinin çarpanı (katalog menziline uygulanır).</summary>
     public float TurretRangeScale(int level) =>
         turretRangeBase + turretRangeStep * Mathf.Clamp(level, 0, turretRangeCap);
+
+    [Tooltip("Point Defence ve Flak'in menzil izi (r21). Sv0 katalog menzilidir " +
+             "— kısa menzil kimlikleri, düşürülmez — ve her seviye bu kadar ekler " +
+             "(toplamsal, tavan turretRangeCap). 0.05 ile Sv5 %125: PD 10.4 → 13, " +
+             "Flak 8 → 10. İkisi de diğer turretlerin Sv0 menzilinin (16.2) altında " +
+             "kalır; uzun menzilli turretlerin izi seviye başına iki katı ekler.")]
+    public float shortTurretRangeStep = 0.05f;
+
+    /// <summary>PD ve Flak'in menzil izi çarpanı (1.0 … 1.25).</summary>
+    public float ShortTurretRangeScale(int level) =>
+        1f + shortTurretRangeStep * Mathf.Clamp(level, 0, turretRangeCap);
 
     [Tooltip("Satışta iade oranı — kurulum + stat harcamalarının toplamına uygulanır.")]
     public float sellRefundRatio = 0.40f;
