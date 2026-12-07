@@ -109,10 +109,34 @@ public class TurretController : ShipComponentBase
     /// </summary>
     public float LaserBeamDps => damage * GetMultiplier("damage") * GetMultiplier("fireRate");
 
+    /// <summary>Menzil izinin anahtarı (bkz. BalanceConfig "Turret Menzili").</summary>
+    public const string RangeKey = "range";
+
+    /// <summary>
+    /// Point Defence ve Flak'in kısa menzili KİMLİKLERİDİR — bombayı kalkana
+    /// varmadan karşılamak / ana geminin iki boyu kadar yakın savunma. İkisinde
+    /// menzil izi yoktur ve katalog menzili olduğu gibi kullanılır.
+    /// </summary>
+    public bool HasRangeTrack => HasRangeTrackFor(specType);
+
+    public static bool HasRangeTrackFor(TurretSpecType spec) =>
+        spec != TurretSpecType.PointDefence && spec != TurretSpecType.Flak;
+
+    /// <summary>Katalog menziline uygulanan menzil izi çarpanı (0.6 … 1.1).</summary>
+    public float RangeScale => HasRangeTrack
+        ? BalanceConfig.Instance.TurretRangeScale(GetStatLevel(RangeKey))
+        : 1f;
+
+    /// <summary>
+    /// Merminin GERÇEK ömrü. Menzil = ömür × hız olduğu için iz ömrü çarpar,
+    /// hızı değil — hız nişan hissinin parçası (bkz. "Mermi Hızı").
+    /// </summary>
+    public float EffectiveLifeTime => bulletLifeTime * RangeScale;
+
     /// <summary>Merminin ömrü boyunca gidebildiği mesafe — bunun ötesi vurulamaz.</summary>
     public float EffectiveRange => specType == TurretSpecType.PointDefence
         ? PDRange
-        : bulletLifeTime * bulletSpeed;
+        : EffectiveLifeTime * bulletSpeed;
 
     /// <summary>Saniyedeki ham hasar. Lazer sürekli ışın olduğu için damage zaten DPS'tir.</summary>
     public float DamagePerSecond => specType == TurretSpecType.Laser
@@ -404,7 +428,7 @@ public class TurretController : ShipComponentBase
 
         BuildBulletVisual(go, specType, tb.damage);
         tb.visual   = (int)specType;
-        tb.lifeTime = bulletLifeTime;
+        tb.lifeTime = EffectiveLifeTime;
     }
 
     void SpawnLaserBeam()
@@ -424,7 +448,7 @@ public class TurretController : ShipComponentBase
         beam.burnDuration    = LaserBurnTime;
         beam.energyPerSecond = 0f;   // enerji ateş anında ödendi (TurretController.Update)
         beam.hitsPlayer      = false;
-        beam.maxRange        = bulletLifeTime * bulletSpeed; // efektif menzil
+        beam.maxRange        = EffectiveRange;
         beam.stats           = Stats;   // ışın atış saymaz: ıskalamaz (bkz. ComponentStats)
         beam.damageLevel     = GetStatLevel("damage");
         beam.Init();

@@ -967,8 +967,8 @@ halkasından (Mk2) alındı; tier'ların taşıdığı güç stat eğrisine devr
 | Onarım Birimi | Metal | 55 | 4.0 tamir | 37 | Tamir Hızı · **Zırh** · **Gövde** |
 | Depo | Metal | **50** | +900 metal / +350 kristal | +8.381 / +3.259 | Kapasite |
 | Hangar | Metal | 20 | 1 toplayıcı, 0 savaşçı | — | 7 iz (bkz. HangarComponent) |
-| Raylı / Enerji Turret | Metal | 22 | DPS 6 | DPS 56 | Hasar · Ateş Hızı |
-| Füze Turret | Metal | 28 | DPS 6 | DPS 56 | Hasar · Ateş Hızı |
+| Raylı / Enerji Turret | Metal | 22 | DPS 6 | DPS 56 | Hasar · Ateş Hızı · Menzil (Sv5) |
+| Füze Turret | Metal | 28 | DPS 6 | DPS 56 | Hasar · Ateş Hızı · Menzil (Sv5) |
 
 Eski tavanla karşılaştırma (Mk3 × 1.25⁸ = ×5.96 → Mk2 × 1.25¹⁰ = ×9.31):
 kalkan 1013 → 931, jeneratör 167 → 168, onarım 41.7 → 37.3. Tavan neredeyse
@@ -2070,6 +2070,36 @@ Bunun ölçülmesi gereken bedeli var: uzun menzilde mermi daha uzun uçtuğu i�
 **İSTİSNALAR:** Point Defence (20'de kalır — bombayı kalkana varmadan
 karşılamak zorunda), Lazer (ışın, mermi hızı kavramı yok), Plazma (zaten 5,
 yani ana silahtan yavaş; yükseltmek "düşsün" isteğine ters olurdu).
+
+### Turret Menzili — Yükseltme İzi (denge r20)
+
+Yukarıdaki tablolardaki menziller artık **katalog menzilidir**, yani
+turretin Sv4'teki menzili. Menzil üçüncü bir stat izine bağlandı
+(`TurretController.RangeKey`, sayılar `BalanceConfig` "Turret Menzili"):
+
+    menzil = katalog menzili × (0.6 + 0.1 × sv)        sv 0…5
+
+| Sv | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Çarpan | %60 | %70 | %80 | %90 | **%100** | %110 |
+| Raylı / Gatling / Roket (27) | 16.2 | 18.9 | 21.6 | 24.3 | 27 | 29.7 |
+| Füze (35) | 21 | 24.5 | 28 | 31.5 | 35 | 38.5 |
+| Enerji (56) | 33.6 | 39.2 | 44.8 | 50.4 | 56 | 61.6 |
+
+| Karar | Gerekçe |
+|---|---|
+| **Toplamsal** adım, statStep değil | Çarpımsal 1.25 ile Sv2 %94, Sv3 eski menzili geçerdi — iz iki tıkta biterdi |
+| **Tavan 5** (`turretRangeCap`, `ShipComponentBase.MaxLevelFor`) | Menzil bir eşik kararı (Obüs'e yetişiyor mu), ince ayar değil; bilgisayarın tavanı 3 ile aynı gerekçe |
+| Ömrü çarpar, **hızı değil** | Menzil = ömür × hız; hız nişan hissinin parçası (bkz. "Mermi Hızı") |
+| **Point Defence ve Flak'te iz yok** | İkisinin kısa menzili kimlikleri; iz listelenmez (`HasRangeTrack`) |
+| Fiyat diğer turret izleriyle **aynı taban** | Sonuna kadar 570 metal; hasar izinin (7.543) onda biri |
+| Enerji kuralı aynı (en yüksek iz) | Menzili Sv5'e çekmek tüketimi 1.3⁵ yapar — hasar izi zaten oradaysa bedava |
+
+Uzmanlaşma değiştiren turret menzil seviyesini korur; PD/Flak'e geçince iz
+uykuya yatar (etkisi yok) ama en yüksek iz kuralında hâlâ sayılır. Geri
+dönünce etkisi geri gelir. **Oyunda denenmedi** — erken bölümlerde %60'lık
+menzilin turretleri yalnızca gemiye yaklaşan düşmanlara bağlaması isteniyor;
+Obüs (menzil 10.5) Sv0 raylı topun (16.2) içinde kalıyor.
 
 **Dar rolün karşılığı yüksek DPS.** Menzil 5.5 → 4.0 → 5.2 → **10.4** (kalkan küresi 2.5;
 turretler gövdede ±1.3 yayılı, yani en uzak slottan bile kabuğun 1.4 birim
@@ -3786,8 +3816,8 @@ kendi içinde tutarlı. Tek yerden değiştirilebilir: `BuildWarningText`.
 - [x] **Düşman tier'ları** — T2 Zırhlı / T3 Ağır / T4 Elit; kendi tehdit
       puanı, palet varyantı sprite'lar (48), chevron işareti, bölüm 4'ten
       itibaren. Denge revizyonu **14**. Oyunda denenmedi.
-- [ ] **Turret menzili yükseltmeye bağlanacak** — bütün turretlerin taban
-      menzili düşürülüp bir "Menzil" statı eklenecek (ertelendi).
+- [x] **Turret menzili yükseltmeye bağlandı** — Menzil izi, tavan Sv5,
+      %60 + %10/sv; PD ve Flak hariç. Denge revizyonu **20**. Oyunda denenmedi.
 - [ ] **Denge testleri** — aşağıdaki listeye bak; sayıların hiçbiri oyunda denenmedi
 - [ ] Point defence turretleri — küçük/hızlı hedeflere odaklı otomatik turret
 - [ ] Mobil UI

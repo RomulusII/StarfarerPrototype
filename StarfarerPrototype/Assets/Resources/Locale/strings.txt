@@ -155,6 +155,7 @@ stat.plating	Zırh	Armor	Panzerung
 stat.capacity	Kapasite	Capacity	Kapazität
 stat.damage	Hasar	Damage	Schaden
 stat.fireRate	Ateş Hızı	Rate of Fire	Feuerrate
+stat.range	Menzil	Range	Reichweite
 stat.hangar.productionSpeed	Üretim Hızı	Production Speed	Produktionstempo
 stat.hangar.maxHP	Gemi Max HP	Craft Max HP	Max. HP der Schiffe
 stat.hangar.fireRate	Savaşçı Ateş	Fighter Fire Rate	Jäger-Feuerrate
@@ -230,6 +231,7 @@ detail.effectiveDps	Etkin DPS: {0:0.##}	Effective DPS: {0:0.##}	Effektiver DPS: 
 detail.energyPerShot	Enerji/atış: {0:0.##}	Energy/shot: {0:0.##}	Energie/Schuss: {0:0.##}
 detail.damage	Hasar	Damage	Schaden
 detail.shotsPerSec	Ateş/sn	Shots/s	Schuss/s
+detail.range	Menzil	Range	Reichweite
 detail.magazine	Şarjör: {0}	Magazine: {0}	Magazin: {0}
 detail.reload	Yeniden şarj: {0:0.#}s	Reload: {0:0.#}s	Nachladen: {0:0.#}s
 detail.repairPerSec	Tamir/sn	Repair/s	Reparatur/s
@@ -262,6 +264,13 @@ statdesc.down	Her seviye ÷{0:0.##} azalma sağlar.	Each level divides the value
 statdesc.energy	\n\nEnerji tüketimi de ×{0:0.##} büyür — jeneratör yetişmezse yükseltme yapılamaz.	\n\nEnergy draw also grows ×{0:0.##} — if the generator cannot keep up, the upgrade is blocked.	\n\nAuch der Energieverbrauch wächst ×{0:0.##} — hält der Generator nicht mit, ist das Upgrade gesperrt.
 statdesc.damage	Turretin verdiği hasarı artırır.\n{0}\n\nZırhlı düşmanlarda atış başına hasar belirleyicidir: zırh her atıştan sabit miktar düşer.{2}	Increases the damage the turret deals.\n{0}\n\nAgainst armored enemies, damage per shot decides the fight: armor subtracts a flat amount from every shot.{2}	Erhöht den Schaden des Geschützes.\n{0}\n\nGegen gepanzerte Gegner entscheidet der Schaden pro Schuss: Panzerung zieht von jedem Schuss einen festen Betrag ab.{2}
 statdesc.fireRate	Ateş hızını artırır.\n{0}\n\nZırha karşı hasar kadar iyi değildir — daha çok atış, her biri zırhtan aynı cezayı yer.{2}	Increases rate of fire.\n{0}\n\nAgainst armor it is worse than damage — more shots, each paying the same armor penalty.{2}	Erhöht die Feuerrate.\n{0}\n\nGegen Panzerung schlechter als Schaden — mehr Schüsse, jeder zahlt denselben Panzerungsabzug.{2}
+statdesc.range	Turretin menzilini artırır. Sv0'da katalog menzilinin %{4:0}'ı, her seviye +%{5:0}; tavan Sv{6} (%{7:0}).
+
+Kısa menzil turreti yakın hedeflere bağlar: uzaktan döven Obüs ve kalkan arkasındaki filo menzil ister.{2}	Increases the turret's range. At level 0 it is {4:0}% of the catalog range, each level adds {5:0}%; cap level {6} ({7:0}%).
+
+Short range ties the turret to nearby targets: artillery firing from afar and fleets behind shields need range.{2}	Erhöht die Reichweite des Geschützes. Stufe 0: {4:0} % der Katalogreichweite, jede Stufe +{5:0} %; Obergrenze Stufe {6} ({7:0} %).
+
+Kurze Reichweite bindet das Geschütz an nahe Ziele: Artillerie aus der Ferne und Flotten hinter Schilden verlangen Reichweite.{2}
 statdesc.armor	Ana geminin maksimum gövde HP'sini artırır.\n{0}\n\nKalkanın arkasındaki son katman: kalkanı delen her şey (komponent mermileri, kalkan çökünce gelen her atış) buradan yer. Bu izi taşıyan her onarım birimi bonusunu EKLER, çarpmaz.\n\nDiğer izlerden pahalıdır — doğrudan hayatta kalma satın alır.{2}	Increases the main ship's maximum hull HP.\n{0}\n\nThe last layer behind the shield: everything that gets through (component rounds, every shot once the shield collapses) lands here. Each repair unit carrying this track ADDS its bonus, it does not multiply.\n\nCostlier than the other tracks — it buys survival directly.{2}	Erhöht die maximalen Rumpf-HP des Hauptschiffs.\n{0}\n\nDie letzte Schicht hinter dem Schild: alles, was ihn durchdringt (Komponentengeschosse, jeder Schuss nach dem Schildzusammenbruch), landet hier. Jede Reparatureinheit mit dieser Spur ADDIERT ihren Bonus, sie multipliziert nicht.\n\nTeurer als die anderen Spuren — sie kauft direkt Überleben.{2}
 statdesc.plating	Gövdeye gelen her isabetten sabit hasar düşer: her seviye +0.5 zırh. Zayıf isabet tabana (%10) iner, ağır isabete neredeyse dokunmaz — kalabalığın cevabı.\n\nKomponentlere işlemez, yalnızca gövdeye. Birden fazla onarım birimi varsa yalnızca BİRİ zırh taşıyabilir.{2}	Every hit on the hull loses a fixed amount of damage: +0.5 armor per level. Weak hits drop to the floor (10%), heavy hits are barely touched — the answer to swarms.\n\nDoes not apply to components, only the hull. With several repair units only ONE can carry armor.{2}	Jeder Treffer auf den Rumpf verliert einen festen Schadensbetrag: +0,5 Panzerung pro Stufe. Schwache Treffer fallen auf den Boden (10 %), schwere werden kaum berührt — die Antwort auf Schwärme.\n\nGilt nicht für Komponenten, nur für den Rumpf. Bei mehreren Reparatureinheiten kann nur EINE Panzerung tragen.{2}
 statdesc.capacity	Deponun kaynak kapasitesini artırır.\n{0}\n\nGeç seviyelerde tek bir yükseltme binlerce kaynak tutar; tavan yetmezse o parayı biriktirmek mümkün değildir.{2}	Increases the storage capacity for resources.\n{0}\n\nLate on a single upgrade costs thousands; if the ceiling is too low you simply cannot save that much up.{2}	Erhöht die Ressourcenkapazität des Lagers.\n{0}\n\nSpäter kostet ein einzelnes Upgrade Tausende; ist die Obergrenze zu niedrig, lässt sich so viel gar nicht ansparen.{2}

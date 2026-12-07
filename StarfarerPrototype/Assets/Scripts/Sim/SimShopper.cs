@@ -193,7 +193,7 @@ public class SimShopper : MonoBehaviour
             foreach (var (key, _) in tracks)
             {
                 int lvl = comp.GetStatLevel(key);
-                if (lvl >= comp.MaxLevel) continue;
+                if (lvl >= comp.MaxLevelFor(key)) continue;
                 if (!ShipLoadout.HasEnergyHeadroom(_loadout.StatUpgradeEnergyDelta(slot, key))) continue;
 
                 list.Add(new Option

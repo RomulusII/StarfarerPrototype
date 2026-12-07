@@ -428,7 +428,7 @@ public class ShipLoadout : MonoBehaviour
         if (comp != null && stats != null)
         {
             foreach (var kv in stats)
-                if (!ComponentCatalog.IsRetiredStat(kv.Key)) comp.StatLevels[kv.Key] = Mathf.Min(kv.Value, comp.MaxLevel);
+                if (!ComponentCatalog.IsRetiredStat(kv.Key)) comp.StatLevels[kv.Key] = Mathf.Min(kv.Value, comp.MaxLevelFor(kv.Key));
             comp.SetEnergyBase(def.baseEnergyCost);
             foreach (var key in stats.Keys)
                 if (!ComponentCatalog.IsRetiredStat(key)) comp.OnStatUpgraded(key);

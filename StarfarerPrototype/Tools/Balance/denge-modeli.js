@@ -147,6 +147,7 @@ const B = {
   capacitorStatCostFactor: field('balance', 'capacitorStatCostFactor'),
   hullBonusScale:        field('balance', 'hullBonusScale'),
   sellRefundRatio:       field('balance', 'sellRefundRatio'),
+  turretRangeCap:        field('balance', 'turretRangeCap'),
   energyGrowth:          field('balance', 'energyGrowth'),
   armorMinDamageRatio:   field('balance', 'armorMinDamageRatio'),
   beamBites:             field('balance', 'beamArmorBitesPerSecond'),
@@ -259,6 +260,7 @@ const statTotal = (base, cap, factor = 1) => {
 
 const MAX = v(K.maxStatLevel);
 const CAP_COMPUTER = v(K.computerCap);
+const CAP_RANGE    = v(B.turretRangeCap);
 
 // Yapı burada yazılı, SAYI yazılı değil: hangi komponentin hangi izi var
 // sorusu ComponentCatalog.StatTracks + UpgradeUI.BuildHangarStatSection'da
@@ -274,6 +276,8 @@ const TRACKS = [
   { label: 'Jeneratör · Kapasitör',  base: 'generator', factor: 'capacitorStatCostFactor' },
   { label: 'Turret · Hasar',         base: 'turret' },
   { label: 'Turret · Ateş hızı',     base: 'turret' },
+  { label: 'Turret · Menzil',        base: 'turret',    cap: CAP_RANGE,
+                                     tag: `tavan Sv${CAP_RANGE}`, tagClass: 'w2' },
   { label: 'Hangar · 7 iz',          base: 'hangar',    count: 7, tag: 'her biri', tagClass: 'w2' },
   { label: 'Ana silah · Hasar',      base: 'weapon',    tag: 'r18 yarı fiyat' },
   { label: 'Ana silah · Ateş hızı',  base: 'weapon' },
@@ -300,8 +304,11 @@ TRACKS.sort((a, b) => b.total - a.total);
 const maxEverything = TRACKS.reduce((s, t) => s + t.total * t.count, 0);
 const trackCount    = TRACKS.reduce((s, t) => s + t.count, 0);
 const saturation    = income / maxEverything;
-const turretTrack   = TRACKS.find(t => t.base === 'turret');
-const extraTurrets  = 2 * 2 * turretTrack.total;        // 3 turret senaryosu
+// Tam boy (Sv10) bir turret izi — hasar ve ateş hızı aynı fiyatta
+const turretTrack   = TRACKS.find(t => t.base === 'turret' && t.cap === MAX);
+// 3 turret senaryosu: iki turret daha, her biri bütün turret izleriyle
+const turretTotal   = TRACKS.filter(t => t.base === 'turret').reduce((s, t) => s + t.total, 0);
+const extraTurrets  = 2 * turretTotal;
 const satThree      = income / (maxEverything + extraTurrets);
 const hangarTrack   = TRACKS.find(t => t.base === 'hangar');
 const hangarHidden  = hangarTrack.total * hangarTrack.count;

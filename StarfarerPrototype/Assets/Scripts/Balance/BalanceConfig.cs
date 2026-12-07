@@ -236,6 +236,26 @@ public class BalanceConfig : ScriptableObject
              "doğruydu — yani tampon bir seçenek değil, tuzaktı.")]
     public float capacitorStatCostFactor = 0.5f;
 
+    [Header("Turret Menzili (r20)")]
+    [Tooltip("Menzil izi Sv0'da turretin katalog menzilinin bu kadarı. Menzil " +
+             "eskiden sabitti; düşürülüp bir yükseltme izine bağlandı. Point " +
+             "Defence ve Flak'in kısa menzili kimlikleridir, izleri yoktur.")]
+    public float turretRangeBase = 0.6f;
+
+    [Tooltip("Menzil izinin seviye başına KATKISI (katalog menzilinin oranı, " +
+             "toplamsal). 0.6 + 0.1 × sv: Sv4 bugünkü menzil, Sv5 %110. Çarpımsal " +
+             "statStep (1.25) ile Sv3 zaten eski menzili geçerdi.")]
+    public float turretRangeStep = 0.1f;
+
+    [Tooltip("Menzil izinin tavanı. Diğer turret izleri 10; menzil beş adımda " +
+             "tamamlanır — on küçük adım bir karar değil bir vergi olurdu " +
+             "(bilgisayarın tavanı 3 ile aynı gerekçe).")]
+    public int turretRangeCap = 5;
+
+    /// <summary>Menzil izinin çarpanı (katalog menziline uygulanır).</summary>
+    public float TurretRangeScale(int level) =>
+        turretRangeBase + turretRangeStep * Mathf.Clamp(level, 0, turretRangeCap);
+
     [Tooltip("Satışta iade oranı — kurulum + stat harcamalarının toplamına uygulanır.")]
     public float sellRefundRatio = 0.40f;
 

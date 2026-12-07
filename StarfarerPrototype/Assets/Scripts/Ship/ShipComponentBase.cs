@@ -53,6 +53,19 @@ public abstract class ShipComponentBase : MonoBehaviour
     public virtual int MaxLevel => MaxStatLevel;
 
     /// <summary>
+    /// Tek bir İZİN tavanı: komponentin tavanı ile izin kendi tavanının küçüğü.
+    /// Şimdilik izine özgü tavanı olan tek iz turret menzili (5).
+    /// </summary>
+    public int MaxLevelFor(string key) => Mathf.Min(MaxLevel, TrackCap(key));
+
+    /// <summary>
+    /// İzin komponentten bağımsız tavanı — komponent henüz kurulmamışken de
+    /// (UI satırı) aynı sayıyı vermek için statik.
+    /// </summary>
+    public static int TrackCap(string key) =>
+        key == TurretController.RangeKey ? BalanceConfig.Instance.turretRangeCap : MaxStatLevel;
+
+    /// <summary>
     /// Seviye başına güç çarpanı. Sabit 1.5 idi; BalanceConfig'e taşındı çünkü
     /// hasar ve ateş hızı ikisi de DPS'e çarpımsal giriyor ve 1.5 ile oyuncu
     /// üstünlüğü kampanya boyunca 6× kayıyordu.
@@ -81,7 +94,7 @@ public abstract class ShipComponentBase : MonoBehaviour
     public void ApplyStatUpgrade(string key)
     {
         int cur = GetStatLevel(key);
-        if (cur >= MaxLevel) return;
+        if (cur >= MaxLevelFor(key)) return;
         StatLevels[key] = cur + 1;
         RefreshEnergyDraw();
         OnStatUpgraded(key);
@@ -94,7 +107,7 @@ public abstract class ShipComponentBase : MonoBehaviour
     {
         if (other == null) return;
         StatLevels.Clear();
-        foreach (var kv in other.StatLevels) StatLevels[kv.Key] = Mathf.Min(kv.Value, MaxLevel);
+        foreach (var kv in other.StatLevels) StatLevels[kv.Key] = Mathf.Min(kv.Value, MaxLevelFor(kv.Key));
         RefreshEnergyDraw();
         foreach (var key in StatLevels.Keys) OnStatUpgraded(key);
     }

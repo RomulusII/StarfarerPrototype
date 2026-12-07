@@ -97,7 +97,8 @@ public static class ComponentCatalog
                                             (RepairUnitComponent.ArmorKey,   Loc.T("stat.armor")) },
         ComponentType.Storage    => new[] { (StorageComponent.CapacityKey, Loc.T("stat.capacity")) },
         ComponentType.Turret     => new[] { ("damage",   Loc.T("stat.damage")),
-                                            ("fireRate", Loc.T("stat.fireRate")) },
+                                            ("fireRate", Loc.T("stat.fireRate")),
+                                            (TurretController.RangeKey, Loc.T("stat.range")) },
         ComponentType.Computer   => new[] { (ComputerComponent.LeadKey,      Loc.T("stat.lead")),
                                             (ComputerComponent.PrecisionKey, Loc.T("stat.precision")),
                                             (ComputerComponent.GuidanceKey,  Loc.T("stat.guidance")) },
@@ -114,7 +115,10 @@ public static class ComponentCatalog
     public static (string key, string label)[] StatTracksFor(ComponentType type, ShipComponentBase comp)
     {
         var tracks = StatTracks(type);
-        if (tracks == null || !(comp is RepairUnitComponent ru) || ru.CanTakePlating) return tracks;
+        if (tracks == null) return null;
+        if (comp is TurretController tc && !tc.HasRangeTrack)
+            return System.Array.FindAll(tracks, t => t.key != TurretController.RangeKey);
+        if (!(comp is RepairUnitComponent ru) || ru.CanTakePlating) return tracks;
         return System.Array.FindAll(tracks, t => t.key != RepairUnitComponent.PlatingKey);
     }
 

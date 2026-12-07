@@ -584,7 +584,7 @@ public class UpgradeUI : MonoBehaviour
         foreach (var (key, statLabel) in stats)
         {
             int curLevel = comp != null && comp.StatLevels.TryGetValue(key, out var lvl) ? lvl : 0;
-            int maxLevel = comp != null ? comp.MaxLevel : ShipComponentBase.MaxStatLevel;
+            int maxLevel = comp != null ? comp.MaxLevelFor(key) : ShipComponentBase.TrackCap(key);
             bool maxed   = curLevel >= maxLevel;
             int cost     = maxed ? 0 : StatUpgradeCost(def, curLevel, key);
             bool canAfford = !maxed && ResourceInventory.Instance != null &&
@@ -1039,7 +1039,7 @@ public class UpgradeUI : MonoBehaviour
         if (!string.IsNullOrEmpty(_selectedStatKey) && _selectedStatSlot == slotIndex)
         {
             int curLevel = comp != null && comp.StatLevels.TryGetValue(_selectedStatKey, out var lvl) ? lvl : 0;
-            if (curLevel < (comp != null ? comp.MaxLevel : ShipComponentBase.MaxStatLevel))
+            if (curLevel < (comp != null ? comp.MaxLevelFor(_selectedStatKey) : ShipComponentBase.TrackCap(_selectedStatKey)))
             {
                 int upgCost    = StatUpgradeCost(def, curLevel, _selectedStatKey);
                 bool canAfford = ResourceInventory.Instance != null &&
@@ -1124,12 +1124,14 @@ public class UpgradeUI : MonoBehaviour
                     sb.AppendLine(Loc.T("detail.burn", tc.LaserBurnTime, tc.EffectiveFireInterval));
                     sb.AppendLine(Loc.T("detail.effectiveDps", beamDps * TurretController.LaserDutyCycle));
                     sb.AppendLine(Loc.T("detail.energyPerShot", eng));
+                    AppendRangeLine(sb, tc);
                 }
                 else
                 {
                     sb.AppendLine(DeltaLine(Loc.T("detail.damage"),      dmg, "damage",   false));
                     sb.AppendLine(DeltaLine(Loc.T("detail.shotsPerSec"), sps, "fireRate", false));
                     sb.AppendLine(Loc.T("detail.energyPerShot", eng));
+                    AppendRangeLine(sb, tc);
                     if (tc.magazineSize > 0)
                     {
                         sb.AppendLine(Loc.T("detail.magazine", tc.magazineSize));
@@ -1268,6 +1270,20 @@ public class UpgradeUI : MonoBehaviour
         return $"{label}: {valStr}  (+{step.ToString("0.#", Loc.Culture)}{unit})";
     }
 
+    /// <summary>
+    /// Menzil satırı. İz toplamsal büyüdüğü için adım çarpımsal DeltaLine ile
+    /// değil, katalog menzilinin sabit bir payı olarak gösterilir.
+    /// </summary>
+    void AppendRangeLine(StringBuilder sb, TurretController tc)
+    {
+        if (!tc.HasRangeTrack) return;
+        var   cfg  = BalanceConfig.Instance;
+        bool  room = tc.GetStatLevel(TurretController.RangeKey) < tc.MaxLevelFor(TurretController.RangeKey);
+        float step = room ? tc.bulletLifeTime * tc.bulletSpeed * cfg.turretRangeStep : 0f;
+        sb.AppendLine(DeltaLineAbs(Loc.T("detail.range"), tc.EffectiveRange,
+                                   TurretController.RangeKey, step, ""));
+    }
+
     string DeltaLine(string label, float current, string statKey, bool isDecreasing,
                      float? explicitNext = null)
     {
@@ -1303,7 +1319,7 @@ public class UpgradeUI : MonoBehaviour
         "damage", "fireRate", "armor", "capacity", "repairRate", "plating",
         "production", "capacitor", "rechargeRate", "maxShield", "productionSpeed",
         "maxHP", "salvageRate", "speed", "maxCollectors", "maxFighters",
-        "lead", "precision", "guidance",
+        "lead", "precision", "guidance", TurretController.RangeKey,
     };
 
     static string GetStatDescription(string key)
@@ -1318,7 +1334,9 @@ public class UpgradeUI : MonoBehaviour
         string nrg  = Loc.T("statdesc.energy", cfg.energyGrowth);
 
         return Loc.T("statdesc." + key, up, down, nrg,
-                     (cfg.capacitorStatStep - 1f) * 100f);
+                     (cfg.capacitorStatStep - 1f) * 100f,
+                     cfg.turretRangeBase * 100f, cfg.turretRangeStep * 100f,
+                     cfg.turretRangeCap, cfg.TurretRangeScale(cfg.turretRangeCap) * 100f);
     }
 
     // =========================================================================

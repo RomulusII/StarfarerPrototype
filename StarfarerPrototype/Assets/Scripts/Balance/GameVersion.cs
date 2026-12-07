@@ -143,6 +143,10 @@ public static class GameVersion
     ///       etkisi ×1.5, maliyet çarpanı 3 → 2. Ağır tier eşiği 20 → 50.
     ///       Düşman HP/hasar, tehdit ve gelir verisi önceki revizyonlarla
     ///       kıyaslanamaz.
+    ///  20 — TURRET MENZİLİ YÜKSELTMEYE BAĞLANDI. Menzil izi (tavan Sv5):
+    ///       katalog menzilinin %60'ı + seviye başına %10 (Sv4 eski menzil,
+    ///       Sv5 %110). Point Defence ve Flak hariç. Turret isabeti ve hedef
+    ///       seçimi önceki revizyonlarla kıyaslanamaz.
     /// </summary>
-    public const int Denge = 19;
+    public const int Denge = 20;
 }
