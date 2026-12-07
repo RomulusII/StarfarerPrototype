@@ -3982,7 +3982,9 @@ yazılmaya adaydı:
 - **Turret uzmanlaşması satın alınmıyor** (Point Defence, Gatling…).
   Uzmanlaşma güç değil karakter seçimidir; profilini yazmak ölçülmemiş
   sayılara dayanır.
-- **Boost kullanılmıyor** — sahte oyuncu kalkan/silah boost'una hiç basmıyor.
+- **Boost — kapandı (tahmini politika).** `SimBooster`: kalkan < %35 → kalkan
+  boost'u, kalkan ≥ %95 ve ≥ 4 düşman → silah boost'u, histerezisli. Eşikler
+  insandan ölçülmedi; `--boost yok` eski davranış.
 - **Determinizm tam değil.** Aynı tohum aynı olayları aynı sırayla veriyor;
   ölçülen tek kayma birkaç enkaz-toplama olayının 1–20 kare oynaması (fizik
   iş parçacıklarının sıralaması). Miktarlar ve dövüş dizisi birebir aynı.

@@ -136,6 +136,7 @@ public class SimDirector : MonoBehaviour
 
         _pilot = ship.gameObject.AddComponent<SimPilot>();
         ship.gameObject.AddComponent<SimShopper>();
+        ship.gameObject.AddComponent<SimBooster>();
 
         // Kayıt dosyası ChapterManager.Start tarafından açılıyor ve bu koroutin
         // ondan ÖNCE çalışabiliyor: ilk denemede sim_start satırı hiç yazılmadı,
@@ -152,6 +153,7 @@ public class SimDirector : MonoBehaviour
                   .Num("nisanHiz",    SimRuntime.Config.aimErrorPerSpeed)
                   .Num("adim",        SimRuntime.Config.frameStep)
                   .Str("zorluk",      SimRuntime.Config.difficulty.ToString())
+                  .Str("boost",       SimRuntime.Config.useBoost ? "kural" : "yok")
                   .End();
     }
 

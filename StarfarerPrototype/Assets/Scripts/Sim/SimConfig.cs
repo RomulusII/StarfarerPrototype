@@ -75,6 +75,13 @@ public class SimConfig
     /// </summary>
     public float aimErrorPerSpeed = 0.5f;
 
+    /// <summary>
+    /// Sahte oyuncu boost kullanır mı (bkz. SimBooster). Varsayılan açık;
+    /// <c>--boost yok</c> eski davranışı verir — boost'un etkisini ölçmek için
+    /// iki tarafı yan yana koşmak gerekir.
+    /// </summary>
+    public bool useBoost = true;
+
     /// <summary>Nişan hatasının yeniden çekilme sıklığı (sn).</summary>
     public float aimJitterPeriod = 0.2f;
 
@@ -133,6 +140,7 @@ public class SimConfig
                 case "--difficulty": c.difficulty = ParseDifficulty(Next(), c.difficulty); break;
                 case "--kayit-testi":
                 case "--save-test":  c.saveTest   = Next() ?? "kampanya";               break;
+                case "--boost":      c.useBoost   = ParseOnOff(Next(), c.useBoost);    break;
                 case "--kayit-ani":
                 case "--save-at":    c.saveTestAt = ParseFloat(Next(), c.saveTestAt);   break;
 
@@ -181,6 +189,17 @@ public class SimConfig
     static float ParseFloat(string s, float fallback)
         => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
 
+    static bool ParseOnOff(string s, bool fallback)
+    {
+        if (string.IsNullOrEmpty(s)) return fallback;
+        switch (s.ToLowerInvariant())
+        {
+            case "yok": case "kapali": case "off": case "0": return false;
+            case "kural": case "acik": case "on": case "1":  return true;
+            default:                                         return fallback;
+        }
+    }
+
     static Difficulty ParseDifficulty(string s, Difficulty fallback)
     {
         if (string.IsNullOrEmpty(s)) return fallback;
@@ -198,5 +217,5 @@ public class SimConfig
         => $"seed={seed} profil={profile} level={startLevel}-{endLevel} " +
            $"nisan={aimError.ToString(CultureInfo.InvariantCulture)}+" +
            $"{aimErrorPerSpeed.ToString(CultureInfo.InvariantCulture)}/hiz " +
-           $"zorluk={difficulty} ezme={overrides.Count}";
+           $"zorluk={difficulty} boost={(useBoost ? "kural" : "yok")} ezme={overrides.Count}";
 }

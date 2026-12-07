@@ -39,6 +39,7 @@ function parseArgs(argv) {
     duvar:   null,
     tohum:   1,
     set:     [],
+    boost:   null,
   };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i], v = () => argv[++i];
@@ -55,6 +56,7 @@ function parseArgs(argv) {
       case "--duvar":    a.duvar   = v(); break;
       case "--tohum":    a.tohum   = parseInt(v(), 10); break;
       case "--set":      a.set.push(v()); break;
+      case "--boost":    a.boost   = v(); break;
       default:
         console.error("bilinmeyen argüman: " + k);
         process.exit(2);
@@ -105,6 +107,7 @@ function runArgs(seed, outFile, logFile) {
   if (args.nisanHiz !== null) a.push("--nisan-hiz", args.nisanHiz);
   if (args.sure     !== null) a.push("--sure", args.sure);
   if (args.duvar    !== null) a.push("--duvar", args.duvar);
+  if (args.boost    !== null) a.push("--boost", args.boost);
   for (const s of args.set) a.push("--set", s);
   return a;
 }

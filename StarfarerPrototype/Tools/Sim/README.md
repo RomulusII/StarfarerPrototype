@@ -42,6 +42,7 @@ node Tools/Sim/run.js --kosu 8 --profil ucuz --level 1-10
 | `--zorluk kolay\|normal\|zor` | zorluk | normal |
 | `--nisan D` | nişan hatasının sabit bileşeni (derece) | 3.0 |
 | `--nisan-hiz D` | hedef hızına bağlı bileşen (derece / birim/sn) | 1.2 |
+| `--boost kural\|yok` | sahte oyuncu boost kullanır mı (bkz. `SimBooster`) | kural |
 | `--set ad=değer` | `BalanceConfig` / `LevelCurve` alanını ez (tekrarlanabilir) | — |
 | `--sure S` | oyun saniyesi sınırı | 5400 |
 | `--duvar S` | duvar saati sınırı (koşu başına) | 900 |
@@ -112,6 +113,7 @@ Toplam bir metrik "hangi TİP zorlaştı" sorusunu yutar, o yüzden ayrıca bir
 | Parça | Dosya | Ne yapar |
 |---|---|---|
 | Nişan / ateş | `Assets/Scripts/Sim/SimPilot.cs` | hedef seçer, öngörülü nişan alır, gürültü bindirir |
+| Boost | `Assets/Scripts/Sim/SimBooster.cs` | kalkan < %35 → kalkan boost'u; kalkan ≥ %95 ve kalabalık → silah boost'u (histerezisli, lazerde silah boost'u yok) |
 | Alışveriş | `Assets/Scripts/Sim/SimShopper.cs` | iki profil + çıkmaz kaçınma (depo, jeneratör) |
 | Koşu yönetimi | `Assets/Scripts/Sim/SimRuntime.cs` | tohum, hızlandırma, bitiş, `--set` |
 | Yapılandırma | `Assets/Scripts/Sim/SimConfig.cs` | komut satırı |
@@ -139,6 +141,8 @@ sınanmadı.
 - **Turret uzmanlaşması satın alınmıyor** (Point Defence, Gatling…).
   Uzmanlaşma güç değil karakter seçimidir; doğru profili ölçülmemiş sayılara
   dayanır. Önce temel eğri ölçülecek.
-- **Boost kullanılmıyor.** Sahte oyuncu kalkan/silah boost'una hiç basmıyor.
+- **Boost politikası tahmindir.** `SimBooster` eşikleri insan oturumlarından
+  ölçülmedi. `--boost yok` eski davranışı (hiç basmamak) verir; Aralık 2026
+  öncesi koşular boost'suzdur ve yeni koşularla doğrudan kıyaslanamaz.
 - **Ölüm sonrası devam yok.** Koşu ölümle biter (`sebep=oldu`); gerçek oyuncu
   son levelden devam eder.
