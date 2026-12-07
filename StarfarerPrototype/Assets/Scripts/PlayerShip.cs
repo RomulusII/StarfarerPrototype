@@ -227,6 +227,8 @@ public class PlayerShip : MonoBehaviour
                   .Str("boost",  BoostController.Mode.ToString())
                   .Bool("bypass", bypassShields)
                   .Num("kalanHP", currentHullHP)
+                  .Str("kaynak", EnemyDamageSource.TipOrUnknown)
+                  .Num("kaynakTier", EnemyDamageSource.Tier)
                   .End();
     }
 

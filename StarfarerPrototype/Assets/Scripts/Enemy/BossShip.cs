@@ -328,6 +328,7 @@ public class BossShip : MonoBehaviour, ITurretTarget
         var eb    = go.AddComponent<EnemyBullet>();
         eb.damage = hp.def.fireDamage;
         eb.speed  = hp.def.bulletSpeed;
+        eb.originTip = EnemyDamageSource.BossTip(data);
         eb.SetDirection(dir);
         Sfx.Play(SfxId.BossFire, hp.transform.position);
     }

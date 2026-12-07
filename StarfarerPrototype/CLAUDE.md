@@ -2977,7 +2977,8 @@ diskine yazmasının anlamı yok.
 |---|---|
 | `enemy_spawn` / `enemy_death` | **TTK**, yaşam süresi, yenen hasar → tehdidin doğrulanması |
 | `shot_fired` / `shot_hit` | **İsabet oranı** (kaynak × silah × hedef tipi) |
-| `player_damage` | Ölüm sebebi dağılımı; kalkanın yuttuğu / gövdeye geçen |
+| `player_damage` | Ölüm sebebi dağılımı; kalkanın yuttuğu / gövdeye geçen; **kaynak** tip + tier |
+| `component_damage` | Komponente doğrudan gelen hasar (Bomber, Sülük) — `player_damage` bunu görmüyordu |
 | `resource` (`dustu` / `toplandi`) | Gelir, toplama oranı, **tavanda yanan kaynak** |
 | `upgrade` | Yükseltme temposu — oyuncu güç eğrisinin gerçeği |
 | `wave` | Kağıttaki bütçe ile sahneye çıkan KADRO farkı |
@@ -3979,9 +3980,19 @@ yazılmaya adaydı:
 - **Duyarlılık taraması — betik hazır** (`Tools/Sim/tara.js`), yalnızca
   küçük bir doğrulama koşusu yapıldı. Hangi parametrelerin ve hangi level
   aralığında taranacağı ayrı bir karar.
-- **Tehdit formülünün doğrulanması** — asıl sınav bu:
-  `gözlenen_tehdit ≈ α·oyuncu-saniyesi + β·verilen hasar` regresyonu. Veri
-  artık üretilebiliyor (`dovus` alanı dahil), regresyon yazılmadı.
+- **Tehdit formülünün doğrulanması — betik hazır, sonuç yok.**
+  `node Tools/Balance/tehdit.js <log klasörü>`:
+  `tehdit ≈ α·dövüş-sn + β·gemi başına verilen hasar`, sabit terimsiz, ölüm
+  sayısıyla ağırlıklı; α, β, R² ve tip başına artık basar. Hasar atfı yeni
+  (`EnemyDamageSource`: mermi, bomba ve ışın ateşleyen geminin tipini ve
+  tier'ını taşır, kayda girer; asteroit ve boss ayrı etiket). Atıftan önceki
+  loglarla çalışmaz. Anlamlı bir koşu geç level ister — sim'in geç levelden
+  başlama sınırına takılır (aşağıda). Doğrulama koşusu (`tehdit-dogrulama`
+  level 1–11 + `tehdit-b3` level 21–24, 4'er tohum): yalnızca 4 nokta, β
+  negatif çıktı — **sonuç değil, betiğin çalıştığının kanıtı.** Shield o
+  aralıkta hiç hasar veremeden ölüyor (dövüş 6.7 sn, ateş menzili 4.5).
+  Kaydet → yükle → kaydet: level 10, 35, 36, 38, 55 ve 90 (ikiz boss,
+  `--set baseThreatBudget=0.02`) birebir; uçuşta bomba olan bir an yakalanmadı.
 - **Turret uzmanlaşması — kapandı (plan olarak).** `--uzman` sırası tabanı
   uyan turretlere atanır (ucuz: PD, Flak · odak: Gatling, PD). Karar değil
   plan; `uzmanlasma` olayı insan oturumlarında da yazılır.
@@ -4091,8 +4102,8 @@ Yukarıdakilerin çoğu KAPANDI; kalanlar aşağıda.
 3. Telefonda bir oturum: isabet oranı dokunmatikte büyük ihtimalle düşecek ve
    tehdit kalibrasyonu cihaza göre ayrışacak.
 4. Toplanınca formülü veriye oturt: `gözlenen_tehdit ≈ α·oyuncu-saniyesi +
-   β·verilen hasar` regresyonu, artıklar hangi yetenek puanının yanlış
-   olduğunu söyler.
+   β·verilen hasar` regresyonu (`Tools/Balance/tehdit.js`), artıklar hangi
+   yetenek puanının yanlış olduğunu söyler.
 
 ### Bilinen açık soru
 

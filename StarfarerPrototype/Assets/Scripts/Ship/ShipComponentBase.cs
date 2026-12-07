@@ -233,7 +233,20 @@ public abstract class ShipComponentBase : MonoBehaviour
     public virtual void TakeDamage(float amount)
     {
         if (!IsOperational) return;
+        float before = currentHP;
         currentHP = Mathf.Max(0f, currentHP - amount);
+
+        // Kalkanı atlayıp komponente doğrudan gelen hasar (Bomber, Sülük).
+        // player_damage bunu görmüyordu, yani bu tiplerin tehdidinin asıl
+        // kısmı ölçümün dışında kalıyordu.
+        BalanceLog.Event("component_damage")
+                  .Str("komponent", GetType().Name)
+                  .Num("hasar", before - currentHP)
+                  .Bool("yikildi", currentHP == 0f)
+                  .Str("kaynak", EnemyDamageSource.TipOrUnknown)
+                  .Num("kaynakTier", EnemyDamageSource.Tier)
+                  .End();
+
         if (currentHP == 0f)
             OnComponentDestroyed();
     }

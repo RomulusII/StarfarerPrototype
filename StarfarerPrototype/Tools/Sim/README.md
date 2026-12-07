@@ -128,6 +128,19 @@ node Tools/Sim/tara.js --param statStep,budgetGrowth --oran 0.9,1.1
   (`--karsilastir` ile aynı kapı) ve **esneklik** = %Δmetrik ÷ %Δparametre.
   `ozet.csv` ve küme klasörleri `logs/sim/<damga>-tara-<param>/` altına yazılır.
 
+### Tehdit regresyonu
+
+```bash
+node Tools/Balance/tehdit.js Tools/Balance/logs/sim/<klasor> [--min 5]
+```
+
+Her (tip, tier) bir nokta: ölen gemilerin ortalama dövüş süresi ve doğan gemi
+başına oyuncuya verdiği hasar (`player_damage.gelen` + `component_damage.hasar`,
+`kaynak` alanından). `tehdit ≈ α·dövüş + β·hasar` sabit terimsiz, ölüm sayısıyla
+ağırlıklı oturtulur. R² ≳ 0.8 puanların tek bir α/β ile açıklandığını söyler;
+artık sütunu hangi tipin puanının sapık olduğunu (+ pahalı, − ucuz). Klasör
+verilirse bütün koşular birleştirilir. Hasar atfından önceki loglar reddedilir.
+
 ---
 
 ## Sahte oyuncu

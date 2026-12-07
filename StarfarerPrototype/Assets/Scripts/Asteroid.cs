@@ -309,7 +309,8 @@ public class Asteroid : MonoBehaviour, ITurretTarget
     {
         _dead = true;
         float dmg = ImpactDamageFor(size);
-        ship.TakeDamage(dmg);
+        using (EnemyDamageSource.From(EnemyDamageSource.Asteroid, 0))
+            ship.TakeDamage(dmg);
 
         HitEffect.SpawnImpact(transform.position, Velocity.normalized,
                               ship.transform.position, surface, dmg);

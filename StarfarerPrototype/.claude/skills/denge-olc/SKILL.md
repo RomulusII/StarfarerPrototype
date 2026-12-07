@@ -50,6 +50,8 @@ CLAUDE.md'deki denge tabloları **kağıt modelden** gelir; hiçbiri oyunda
 - **`↑`/`↓` bir p-değeri değil**, kaba bir kapı (n = 4–8). "Konuşmaya değer"
   demektir, "kanıtlandı" değil.
 - **Tip kırılımına bak.** Toplam metrik "hangi tip zorlaştı" sorusunu yutar.
+- **Tehdit puanı sorgulanıyorsa** `node Tools/Balance/tehdit.js <klasör>`:
+  α/β regresyonu ve tip başına artık. R² < 0.8 ise puanlar tutarsız.
 - Araç tohum kümesi uyuşmazlığı ve kesilmiş koşu (`sebep=sure/duvar`) için
   uyarı basar — uyarı varsa sonucu ona göre çerçevele, sessizce geçme.
 

@@ -9,6 +9,9 @@ public class Bomb : MonoBehaviour, ITurretTarget
     public float speed  = 2.5f;
     public float damage = 30f;
     public float hp     = 1f;
+    /// <summary>Atan geminin tipi ve tier'ı — hasar atfı (<see cref="EnemyDamageSource"/>).</summary>
+    public string originTip;
+    public int    originTier;
 
     /// <summary>
     /// Ömür. Eskiden Awake'te sabit <c>Destroy(gameObject, 8f)</c> çağrılıyordu;
@@ -107,7 +110,8 @@ public class Bomb : MonoBehaviour, ITurretTarget
             if (onShield)
                 ShieldEffect.Spawn(transform.position, ship.transform.position);
 
-            ship.TakeDamage(damage);
+            using (EnemyDamageSource.From(originTip, originTier))
+                ship.TakeDamage(damage);
             HitEffect.SpawnImpact(transform.position, _dir, ship.transform.position,
                                   onShield ? ImpactSurface.Shield : ImpactSurface.Hull,
                                   damage);
@@ -141,6 +145,8 @@ public class Bomb : MonoBehaviour, ITurretTarget
         damage = damage,
         hp     = hp,
         life   = LifeLeft,
+        origin = originTip,
+        originTier = originTier,
     };
 
     public static Bomb Rebuild(BombState s)
@@ -153,6 +159,8 @@ public class Bomb : MonoBehaviour, ITurretTarget
         b.damage   = s.damage;
         b.hp       = s.hp;
         b.lifeTime = s.life;
+        b.originTip  = s.origin;
+        b.originTier = s.originTier;
         b.SetDirection(s.dir);
         return b;
     }

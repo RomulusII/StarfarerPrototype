@@ -41,6 +41,9 @@ public class LaserBeam : MonoBehaviour
     PlayerShip   _targetPlayer;
     FighterShip  _targetFighter;
     CollectorShip _targetCollector;
+    // Düşman ışınının sahibi — hasar atfı için. Işın gemiye ebeveynli
+    // olduğundan (kayıttan kurulurken de) zincirden bulunur, kayda girmez.
+    EnemyBot      _ownerBot;
     Vector3      _endPoint;
     LineRenderer _line;
     LineRenderer _halo;
@@ -171,7 +174,13 @@ public class LaserBeam : MonoBehaviour
             // Ana geminin gövde zırhı ışında ORAN olarak işler (dps geçilir);
             // savaşçı ve toplayıcının zırhı yok.
             float amount = dps * dt;
-            _targetPlayer?.TakeDamage(amount, beamDps: dps);
+            if (_targetPlayer != null)
+            {
+                if (_ownerBot == null) _ownerBot = GetComponentInParent<EnemyBot>();
+                var od = _ownerBot != null ? _ownerBot.Data : null;
+                using (EnemyDamageSource.From(od != null ? od.name : null, od != null ? od.tier : 0))
+                    _targetPlayer.TakeDamage(amount, beamDps: dps);
+            }
             _targetFighter?.TakeDamage(amount);
             _targetCollector?.TakeDamage(amount);
             return;

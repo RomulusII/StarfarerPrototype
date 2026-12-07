@@ -693,6 +693,8 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
                     eb.damage             = data.fireDamage;
                     eb.speed              = data.bulletSpeed;
                     eb.targetComponent    = _arTarget;
+                    eb.originTip          = data.name;
+                    eb.originTier         = data.tier;
                 }
                 break;
             }
@@ -976,6 +978,8 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         var bomb   = go.AddComponent<Bomb>();
         bomb.damage = data.fireDamage;
         bomb.speed  = data.bulletSpeed;
+        bomb.originTip  = data.name;
+        bomb.originTier = data.tier;
 
         Vector2 dir = _playerShip != null
             ? ((Vector2)_playerShip.transform.position - (Vector2)transform.position).normalized
@@ -1047,6 +1051,8 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
             var eb    = go.AddComponent<EnemyBullet>();
             eb.damage = data.fireDamage;
             eb.speed  = data.bulletSpeed;
+            eb.originTip  = data.name;
+            eb.originTier = data.tier;
             eb.SetDirection(dir);
 
             Sfx.Play(data.weaponKind switch
@@ -1106,6 +1112,8 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         eb.damage        = data.fireDamage;
         eb.speed         = data.bulletSpeed;
         eb.bypassShields = true;
+        eb.originTip     = data.name;
+        eb.originTier    = data.tier;
         eb.SetDirection(dir);
         Sfx.Play(SfxId.EnKinetic, transform.position);
     }
@@ -1125,6 +1133,8 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
         eb.damage          = data.fireDamage;
         eb.speed           = data.bulletSpeed;
         eb.targetComponent = target;
+        eb.originTip       = data.name;
+        eb.originTier      = data.tier;
         Sfx.Play(SfxId.EnComponent, transform.position);
     }
 

@@ -153,6 +153,8 @@ public class BombState
     public int     id;
     public Vector2 pos, dir;
     public float   speed, damage, hp, life;
+    public string  origin;       // atan geminin tipi (hasar atfı)
+    public int     originTier;
 }
 
 [Serializable]
@@ -162,6 +164,8 @@ public class EnemyBulletState
     public float   speed, damage, life, scale;
     public bool    bypass;
     public int     targetSlot;
+    public string  origin;       // ateşleyen geminin tipi (hasar atfı)
+    public int     originTier;
 }
 
 [Serializable]

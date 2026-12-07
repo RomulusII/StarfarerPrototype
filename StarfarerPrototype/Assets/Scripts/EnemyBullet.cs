@@ -12,6 +12,9 @@ public class EnemyBullet : MonoBehaviour
     public float              damage          = 8f;
     public ShipComponentBase  targetComponent;     // null → hull modu
     public bool               bypassShields   = false;
+    /// <summary>Ateşleyen geminin tipi ve tier'ı — hasar atfı (<see cref="EnemyDamageSource"/>).</summary>
+    public string             originTip;
+    public int                originTier;
 
     /// <summary>
     /// Ömür — alan olarak tutulur ki uçuştaki mermi kaydedilebilsin (bkz. Bomb).
@@ -103,7 +106,8 @@ public class EnemyBullet : MonoBehaviour
             var toTarget = targetComponent.transform.position - transform.position;
             if (toTarget.magnitude < 0.22f)
             {
-                targetComponent.TakeDamage(damage);
+                using (EnemyDamageSource.From(originTip, originTier))
+                    targetComponent.TakeDamage(damage);
                 HitEffect.SpawnImpact(transform.position, toTarget.normalized,
                                       targetComponent.transform.position,
                                       ImpactSurface.Component, damage);
@@ -138,7 +142,8 @@ public class EnemyBullet : MonoBehaviour
             // küre yüzeyinin normali olur, kıvılcım kabuktan sekiyormuş gibi çıkar.
             HitEffect.SpawnImpact(transform.position, _dir, ship.transform.position,
                                   ImpactSurface.Shield, damage);
-            ship.TakeDamage(damage, bypassShields: false);
+            using (EnemyDamageSource.From(originTip, originTier))
+                ship.TakeDamage(damage, bypassShields: false);
             _hitHandled = true;
             Destroy(gameObject);
             return;
@@ -155,7 +160,8 @@ public class EnemyBullet : MonoBehaviour
             if (onShield)
                 ShieldEffect.Spawn(transform.position, ship.transform.position);
 
-            ship.TakeDamage(damage, bypassShields);
+            using (EnemyDamageSource.From(originTip, originTier))
+                ship.TakeDamage(damage, bypassShields);
             HitEffect.SpawnImpact(transform.position, _dir, ship.transform.position,
                                   onShield ? ImpactSurface.Shield : ImpactSurface.Hull,
                                   damage);
@@ -198,6 +204,8 @@ public class EnemyBullet : MonoBehaviour
         scale      = transform.localScale.x,
         bypass     = bypassShields,
         targetSlot = WorldSave.SlotOf(targetComponent),
+        origin     = originTip,
+        originTier = originTier,
     };
 
     /// <summary>
@@ -220,6 +228,8 @@ public class EnemyBullet : MonoBehaviour
         eb.bypassShields   = s.bypass;
         eb.targetComponent = target;
         eb.lifeTime        = s.life;
+        eb.originTip       = s.origin;
+        eb.originTier      = s.originTier;
         eb.SetDirection(s.dir);
         return eb;
     }
