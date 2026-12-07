@@ -33,6 +33,11 @@ public class Asteroid : MonoBehaviour, ITurretTarget
     const float SmallHP  = 12f, MediumHP  = 28f, LargeHP  = 60f;
     const int   SmallPx  = 22,  MediumPx  = 40,  LargePx  = 68;
     const float SmallDmg = 8f,  MediumDmg = 18f, LargeDmg = 30f;
+    // HITBOX GÖRSELDEN AYRIDIR (EnemyTypeData.hitboxWidth ile aynı gerekçe):
+    // yarıçap eskiden sprite pikselinden türüyordu (px / 100 × 0.45), yani kaya
+    // yeniden çizilince vurma zorluğu da sessizce kayardı. Değerler o formülün
+    // bugünkü sonucu — davranış birebir aynı.
+    const float SmallHitRadius = 0.099f, MediumHitRadius = 0.18f, LargeHitRadius = 0.306f;
 
     // Small parçalanınca düşen kaynak ve bunun kristal çıkma olasılığı.
     //
@@ -339,7 +344,12 @@ public class Asteroid : MonoBehaviour, ITurretTarget
         return LargeDmg;
     }
 
-    static float RadiusFor(Size s) => PxFor(s) / 100f * 0.45f;
+    static float RadiusFor(Size s)
+    {
+        if (s == Size.Small)  return SmallHitRadius;
+        if (s == Size.Medium) return MediumHitRadius;
+        return LargeHitRadius;
+    }
 
     static float ResistanceFor(WeaponType wt)
     {

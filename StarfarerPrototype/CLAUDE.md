@@ -4079,7 +4079,8 @@ Sıra kararlaştırıldı: **hitbox ayrımı → denge testleri → skin'ler.**
   zorluğu kaymayacak. Avcı, Obüs, Onarıcı, Sülük ve Kaleci görselden küçük
   hitbox taşıyor.
 
-  **Kalan:** `Asteroid`'de aynı bağ hâlâ var (`RadiusFor` → `PxFor`).
+  `Asteroid` da ayrıldı: yarıçap boyut başına sabit (`SmallHitRadius` …),
+  sprite pikselinden türemiyor.
 
 - [ ] **Denge testleri.** Ölçülecekler:
 
