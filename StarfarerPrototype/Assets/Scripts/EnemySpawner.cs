@@ -529,10 +529,7 @@ public class EnemySpawner : MonoBehaviour
         var data = BossShipData.CreateForChapter(chapter);
         if (data == null) return;
 
-        var go = new GameObject($"Boss_{data.displayName}");
-        go.transform.position = new Vector3(ViewBounds.SpawnX + index * 2f,
-                                            total == 1 ? 0f : (index == 0 ? 2f : -2f), 0f);
-        go.AddComponent<BossShip>().data = data;
+        BossShip.Spawn(data, index, total);
     }
 
     /// <summary>

@@ -17,6 +17,33 @@ public class BossShip : MonoBehaviour, ITurretTarget
     /// <summary>Kayıttan kurulurken Start'ın SONUNDA uygulanır (bkz. WorldSave).</summary>
     public BossState PendingRestore;
 
+    /// <summary>
+    /// Dikey şerit: 0 = tek boss, bütün <c>verticalRange</c>; +1 üst, −1 alt.
+    /// İkiz boss (bölüm 9) aynı <c>preferredX</c>'i hedefliyor ve hedef
+    /// yüksekliğini aynı aralıktan çekiyordu — üst üste binebiliyorlardı. Her
+    /// biri kendi yarısında kalınca aralarında hep en az <see cref="LaneGap"/>
+    /// × 2 boşluk olur (gövde 1.27 birim). Kayda girer.
+    /// </summary>
+    public int lane;
+
+    const float LaneGap = 0.9f;   // şeridin merkez çizgisine en yakın noktası
+    const float LaneReach = 0.6f; // şerit tek boss aralığının bu kadar dışına taşar
+
+    /// <summary>
+    /// Boss'un tek doğum yolu — kampanya ve serbest mod aynı yerden çağırır.
+    /// <paramref name="total"/> &gt; 1 ise her boss kendi şeridini alır.
+    /// </summary>
+    public static BossShip Spawn(BossShipData data, int index, int total)
+    {
+        int lane = total == 1 ? 0 : (index == 0 ? 1 : -1);
+        var go = new GameObject($"Boss_{data.displayName}");
+        go.transform.position = new Vector3(ViewBounds.SpawnX + index * 2f, lane * 2f, 0f);
+        var boss  = go.AddComponent<BossShip>();
+        boss.data = data;
+        boss.lane = lane;
+        return boss;
+    }
+
     // Bileşenler
     ShipMovement   _movement;
     PlayerShip     _playerShip;
@@ -233,7 +260,9 @@ public class BossShip : MonoBehaviour, ITurretTarget
         if (_yChangeTimer <= 0f)
         {
             _yChangeTimer = Random.Range(3f, 6f);
-            _targetY      = Random.Range(-data.verticalRange, data.verticalRange);
+            _targetY      = lane == 0
+                ? Random.Range(-data.verticalRange, data.verticalRange)
+                : lane * Random.Range(LaneGap, data.verticalRange + LaneReach);
         }
 
         float targetX = _currentPhase.rushPlayer && _playerShip != null
@@ -578,6 +607,7 @@ public class BossShip : MonoBehaviour, ITurretTarget
             phaseIndex          = _currentPhaseIndex,
             droneSpawnTimer     = _droneSpawnTimer,
             targetY             = _targetY,
+            lane                = lane,
             yChangeTimer        = _yChangeTimer,
             dead                = _dead,
             deathPiecesLeft     = _deathPiecesLeft,
@@ -619,6 +649,7 @@ public class BossShip : MonoBehaviour, ITurretTarget
 
         var boss = go.AddComponent<BossShip>();
         boss.data           = data;
+        boss.lane           = s.lane;
         boss.PendingRestore = s;
         return boss;
     }

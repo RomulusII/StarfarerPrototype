@@ -595,13 +595,7 @@ public class ChapterManager : MonoBehaviour
     {
         int count = chapter == 9 ? 2 : 1;
         for (int i = 0; i < count; i++)
-        {
-            var go = new GameObject($"Boss_{bossData.displayName}");
-            go.transform.position = new Vector3(ViewBounds.SpawnX + i * 2f,
-                                                count == 1 ? 0f : (i == 0 ? 2f : -2f), 0f);
-            var boss = go.AddComponent<BossShip>();
-            boss.data = bossData;
-        }
+            BossShip.Spawn(bossData, i, count);
     }
 
     // ── Dalga temizlenme bekleme ──────────────────────────────────────────────

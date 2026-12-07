@@ -4199,8 +4199,9 @@ Sıra kararlaştırıldı: **hitbox ayrımı → denge testleri → skin'ler.**
       sonucu veriyor.
 - [ ] Area-effect bombalar — büyük düşman gemilerinden, komponentlere hasar verir mi?
 - [ ] Komponent HP göstergesi — oyuncuya nasıl gösterilecek? (UI tasarımı yok)
-- [ ] Bölüm 9 İkiz Dreadnought: iki boss aynı anda spawn oluyor ama ikisi de aynı
-      `preferredX`'i hedefliyor — üst üste binebilirler, konumlandırma test edilmeli
+- [x] Bölüm 9 İkiz Dreadnought: her boss kendi dikey şeridinde (`BossShip.lane`,
+      üst 0.9…2.6 / alt −2.6…−0.9); doğum tek yoldan (`BossShip.Spawn`), şerit
+      kayda girer. **Oyunda denenmedi.**
 - [ ] Yörünge üssü — LEO'da modüler bir üs (docking, kontrol, yaşam birimi, yaşam
       desteği, depolar, iticiler...). Hikâyeyle çelişiyor (gemi Oort bulutunda,
       Dünya'ya 1 ışık yılı) — prolog olarak kurgulanabilir. Komponent listesi ve

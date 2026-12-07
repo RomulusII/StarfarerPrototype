@@ -119,6 +119,7 @@ public class BossState
     public float  maxHP, hullHP, shieldHP, shieldRechargeTimer;
     public int    phaseIndex;
     public float  droneSpawnTimer, targetY, yChangeTimer;
+    public int    lane;   // BossShip.lane — eski kayıtta 0, tek boss davranışı
     public bool   dead;
     public int    deathPiecesLeft;
     public float  deathTimer;
