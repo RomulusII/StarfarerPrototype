@@ -107,6 +107,27 @@ sanılabilirdi.
 Toplam bir metrik "hangi TİP zorlaştı" sorusunu yutar, o yüzden ayrıca bir
 **tip kırılımı** basılır (ölüm/koşu · ort. dövüş · ort. yenen hasar).
 
+#### Tarama — `tara.js`
+
+Taban + varyantları elle koşup tek tek karşılaştırmak yerine:
+
+```bash
+node Tools/Sim/tara.js --param statStep --oran 0.8,1.2 --level 1-10
+node Tools/Sim/tara.js --param statStep --degerler 1.15,1.25,1.35 --kosu 6
+node Tools/Sim/tara.js --param statStep,budgetGrowth --oran 0.9,1.1
+```
+
+- Taban değeri C# kaynağından okunur (`BalanceConfig.cs`, `LevelCurve.cs`) —
+  `--oran` onun katıdır. Elle yazılsaydı kod değişince tarama sessizce yanlış
+  noktanın etrafında dönerdi.
+- **Tek seferde bir parametre.** Birden çok parametre verilirse taban BİR kez
+  koşulur, her parametre ondan ayrı ayrı sapar. Etkileşim bu aracın sorusu değil.
+- Tanımadığı argümanlar `run.js`'e geçer (`--level`, `--profil`, `--boost` …).
+  Küme başına varsayılan 4 koşu.
+- Çıktı tek tablo: her değer için `ortalama±sapma`, tabana göre `↑↓≈`
+  (`--karsilastir` ile aynı kapı) ve **esneklik** = %Δmetrik ÷ %Δparametre.
+  `ozet.csv` ve küme klasörleri `logs/sim/<damga>-tara-<param>/` altına yazılır.
+
 ---
 
 ## Sahte oyuncu

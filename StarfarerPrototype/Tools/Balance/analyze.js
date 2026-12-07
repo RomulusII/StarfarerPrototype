@@ -275,6 +275,14 @@ function karsilastir(aYol, bYol) {
   console.log();
 }
 
+// Modül olarak yüklendiyse (Tools/Sim/tara.js, regresyon.js) yalnızca koşu
+// başı metrikler dışa verilir — aynı hesabın ikinci bir kopyası, zamanla
+// birinden sapan iki "level süresi" demek olurdu.
+if (require.main !== module) {
+  module.exports = { jsonlFiles, parseRows, kosuMetrikleri, ozet, KARSI_METRIK };
+  return;
+}
+
 // Karşılaştırma kipi tek dosyalık raporun YERİNE geçer, yanına değil.
 const _argv = process.argv.slice(2);
 const _cmp  = _argv.indexOf("--karsilastir");

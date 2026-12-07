@@ -3039,7 +3039,8 @@ başka bir şey loglayan metot çağrılmamalı.
 - **Seed'li rastgelelik** — var (`--seed`). Aynı tohum aynı koşuyu veriyor;
   ölçülen tek kayma birkaç enkaz-toplama olayının kare düzeyinde oynaması.
 - **Duyarlılık analizi** — kolu hazır (`--set ad=değer`, yeniden derleme
-  gerektirmez), taramanın kendisi henüz KOŞULMADI.
+  gerektirmez); tarama betiği `Tools/Sim/tara.js` (tek seferde bir parametre,
+  esneklik sütunu). Geniş bir tarama henüz KOŞULMADI.
 
 ### Hedef eğriler (ne "denge" sayılır)
 
@@ -3975,7 +3976,9 @@ yazılmaya adaydı:
 
 ### Kalan işler
 
-- **Duyarlılık analizi koşulmadı.** Kol hazır (`--set`), tarama yazılmadı.
+- **Duyarlılık taraması — betik hazır** (`Tools/Sim/tara.js`), yalnızca
+  küçük bir doğrulama koşusu yapıldı. Hangi parametrelerin ve hangi level
+  aralığında taranacağı ayrı bir karar.
 - **Tehdit formülünün doğrulanması** — asıl sınav bu:
   `gözlenen_tehdit ≈ α·oyuncu-saniyesi + β·verilen hasar` regresyonu. Veri
   artık üretilebiliyor (`dovus` alanı dahil), regresyon yazılmadı.

@@ -38,6 +38,10 @@ CLAUDE.md'deki denge tabloları **kağıt modelden** gelir; hiçbiri oyunda
 
    Tek bir koşunun ayrıntısı gerekirse: `node Tools/Balance/analyze.js <dosya.jsonl>`.
 
+   Birden çok değer ya da parametre taranacaksa 2–3. adımları
+   `node Tools/Sim/tara.js --param <ad> --oran 0.8,1.2 [run.js argümanları]`
+   tek seferde yapar: taban bir kez koşulur, tablo esneklik sütunuyla gelir.
+
 ## Sonucu okurken
 
 - **`≈` bir sonuçtur, sonuçsuzluk değil.** "Fark yayılımın içinde" demek,
