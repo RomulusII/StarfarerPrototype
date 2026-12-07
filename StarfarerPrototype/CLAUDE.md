@@ -2745,7 +2745,7 @@ bırakıldı.
 | AsteroidSpawner.cs | Asteroit alanının yoğunluğunu korur |
 | StartMenuUI.cs | Açılış ekranı — kampanya / devam / serbest mod / zorluk / level seçimi |
 | WebChrome.cs | Tarayıcı sayfasının APK / tam ekran düğmelerini yalnızca menü ve upgrade ekranında gösterir (`Plugins/WebGL/WebChrome.jslib`) |
-| StarField.cs | 400 yıldız, -15/+15 birim arası random pozisyon |
+| StarField.cs | Sürekli derinlikli toz; alan `ViewBounds.Visible`'dan, sayı yoğunluktan türer |
 | CameraController.cs | Kadraj: WASD/ped/joystick ile kaydırma ve zoom, isteğe bağlı otomatik (imleç kenarda) kamera, cihaz ölçeği |
 | CameraPadHUD.cs | Masaüstünde sol alttaki kamera pedi — WASD/Q/E/C ile aynı işi gören basılı tutulan düğmeler |
 | CameraStickHUD.cs | Dokunmatikte yüzen kamera joystick'i + dikey zoom şeridi |
@@ -3825,8 +3825,8 @@ Kristal çalışması sırasında çıkan, henüz kapatılmamış maddeler.
   denge orada kurulacak, şimdi müdahale edilmeyecek.
 
 **Teknik borç:**
-- [ ] **Menüde bölüm seçimi yok.** Test için "şu bölümden başla" faydalı olur;
-  `StartMenuUI`'ya eklenecek doğal yer hazır.
+- [x] **Menüde bölüm seçimi** — `StartMenuUI.BuildLevelSelect`, ulaşılmış en
+  yüksek levele kadar bölüm başlarına atlar (bkz. "Kayıt ve Level Seçimi").
 
 ---
 
@@ -4178,10 +4178,8 @@ Sıra kararlaştırıldı: **hitbox ayrımı → denge testleri → skin'ler.**
   `WanderHarmonicGain` (desenin karmaşıklığı).
 - [x] **Kamera kontrolü** — imleçle kaydırma/zoom kaldırıldı; WASD + Q/E + C ve
   sol altta kamera pedi, dikey kaydırma eklendi (bkz. "Kamera Kontrolü").
-- [ ] **Yıldız alanı kadrajı karşılamıyor.** `StarField` 36×14 birim (-18..18, -7..7).
-  Yeni kadrajda kamera sağa kaydığı için görünür alan x ekseninde +24'e, y ekseninde
-  -8.7'ye kadar gidiyor — kenarlarda yıldızsız boşluk kalır. Alan büyütülmeli
-  (ve yoğunluk korunacaksa `starCount` da).
+- [x] **Yıldız alanı kadrajı karşılıyor.** Alan `ViewBounds.Visible`'dan (zoom-out +
+  pan dahil, 4 birim pay) türer, sayı birim kare başına yoğunluktan (`density`).
 - [ ] **Enkaz ömrü vs toplayıcı kapasitesi.** Enkaz artık sürüklenip durduğu için 180 sn
   gerçekten sahada duruyor — bölümün neredeyse tamamı. Asteroitlerle birlikte sahada
   çok daha fazla enkaz olacak; toplayıcılar yetişmezse kaynak yanar ve ekran kalabalıklaşır.
