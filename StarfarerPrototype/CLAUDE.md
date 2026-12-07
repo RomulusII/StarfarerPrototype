@@ -3979,9 +3979,9 @@ yazılmaya adaydı:
 - **Tehdit formülünün doğrulanması** — asıl sınav bu:
   `gözlenen_tehdit ≈ α·oyuncu-saniyesi + β·verilen hasar` regresyonu. Veri
   artık üretilebiliyor (`dovus` alanı dahil), regresyon yazılmadı.
-- **Turret uzmanlaşması satın alınmıyor** (Point Defence, Gatling…).
-  Uzmanlaşma güç değil karakter seçimidir; profilini yazmak ölçülmemiş
-  sayılara dayanır.
+- **Turret uzmanlaşması — kapandı (plan olarak).** `--uzman` sırası tabanı
+  uyan turretlere atanır (ucuz: PD, Flak · odak: Gatling, PD). Karar değil
+  plan; `uzmanlasma` olayı insan oturumlarında da yazılır.
 - **Boost — kapandı (tahmini politika).** `SimBooster`: kalkan < %35 → kalkan
   boost'u, kalkan ≥ %95 ve ≥ 4 düşman → silah boost'u, histerezisli. Eşikler
   insandan ölçülmedi; `--boost yok` eski davranış.

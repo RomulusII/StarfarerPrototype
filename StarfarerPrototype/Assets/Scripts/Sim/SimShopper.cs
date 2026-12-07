@@ -26,10 +26,14 @@ using UnityEngine;
 /// oyunda geçen süre zaten sıfırdır. Duraklatmayı taklit etseydik ölçüm
 /// UI akışını da ölçmeye başlardı.
 ///
-/// EKSİK (bilinçli): turret uzmanlaşması (Point Defence, Gatling…) satın
-/// alınmıyor. Uzmanlaşma güç değil KARAKTER seçimidir ve doğru profilini
-/// yazmak, bomba yoğunluğu gibi ölçülmemiş sayılara dayanır. Önce temel
-/// eğri ölçülecek.
+/// UZMANLAŞMA bir PLANDIR, karar değil (<see cref="SimConfig.SpecPlan"/>).
+/// Uzmanlaşma güç değil KARAKTER seçimidir; "hangi durumda PD alınır"
+/// sezgiseli bomba yoğunluğu gibi ölçülmemiş sayılara dayanırdı. Plan sabit
+/// bir sıra verir (ucuz: PD, Flak · odak: Gatling, PD) ve koşu başına
+/// <c>--uzman</c> ile değişir — yani sorulan soru "sahte oyuncu doğru seçti
+/// mi" değil, "bu karakter seçimi dengeyi nasıl oynatıyor". Planın girişi
+/// tabanı uyan sıradaki turrete atanır; uzmanlaşma ucuz olduğu için iki
+/// profilde de sıradan bir seçenek gibi fiyatıyla yarışır.
 /// </summary>
 public class SimShopper : MonoBehaviour
 {
@@ -39,7 +43,7 @@ public class SimShopper : MonoBehaviour
     /// <summary>Tek karar turunda yapılabilecek en fazla alım — sonsuz döngü emniyeti.</summary>
     const int MaxBuysPerTick = 8;
 
-    enum Kind { Install, ComponentStat, WeaponStat }
+    enum Kind { Install, ComponentStat, WeaponStat, Specialize }
 
     struct Option
     {
@@ -48,6 +52,7 @@ public class SimShopper : MonoBehaviour
         public int                 Slot;
         public string              Key;
         public WeaponType          Weapon;
+        public TurretSpecType      Spec;
         public int                 Cost;
         public ResourceType        Resource;
     }
@@ -108,6 +113,9 @@ public class SimShopper : MonoBehaviour
         if (CountInstalled(ComponentType.Turret) < 2 &&
             TryTake(options, o => o.Kind == Kind.Install &&
                                   o.Def.componentType == ComponentType.Turret)) return true;
+        // 2b) Uzmanlaşma planı — turret kurulunca hemen; ucuz ve karakteri
+        //     belirliyor, hasar yatırımını yanlış silaha yapmamak için önce.
+        if (TryTake(options, o => o.Kind == Kind.Specialize)) return true;
         // 3) Turret hasarı
         if (TryTake(options, o => o.Kind == Kind.ComponentStat &&
                                   o.Def.componentType == ComponentType.Turret &&
@@ -208,6 +216,8 @@ public class SimShopper : MonoBehaviour
             }
         }
 
+        AddSpecOptions(list);
+
         // Ana silahın stat izleri
         var wType = _loadout.GetActiveWeaponType();
         var wDef  = _loadout.GetWeaponDef(wType);
@@ -252,6 +262,45 @@ public class SimShopper : MonoBehaviour
         }
 
         return list;
+    }
+
+    /// <summary>
+    /// Planın her girişini tabanı ona uyan sıradaki turrete atar; uzmanlaşması
+    /// plandakinden farklı olan turret bir seçenek doğurur. Plan dışında kalan
+    /// turretler olduğu gibi bırakılır.
+    /// </summary>
+    void AddSpecOptions(List<Option> list)
+    {
+        var plan = SimRuntime.Config.SpecPlan;
+        if (plan.Count == 0) return;
+
+        var used = new bool[plan.Count];
+        foreach (var (slot, def, comp) in _loadout.EnumerateSlots())
+        {
+            if (def == null || comp == null || def.componentType != ComponentType.Turret) continue;
+
+            var allowed = TurretSpecHelper.GetSpecsForBase(def.turretBaseType);
+            int pick = -1;
+            for (int i = 0; i < plan.Count && pick < 0; i++)
+                if (!used[i] && System.Array.IndexOf(allowed, plan[i]) >= 0) pick = i;
+            if (pick < 0) continue;
+            used[pick] = true;
+
+            var spec = plan[pick];
+            if (def.turretSpecType == spec) continue;
+
+            var specDef = ComponentCatalog.TurretSpec(def, spec);
+            if (specDef == null) continue;
+            list.Add(new Option
+            {
+                Kind     = Kind.Specialize,
+                Def      = specDef,
+                Slot     = slot,
+                Spec     = spec,
+                Cost     = specDef.specCost,
+                Resource = specDef.specCostResource,
+            });
+        }
     }
 
     int FirstEmptySlot()
@@ -303,6 +352,10 @@ public class SimShopper : MonoBehaviour
                 LogUpgrade(comp.componentName, o.Key, comp.GetStatLevel(o.Key), o.Cost, o.Resource);
                 return true;
             }
+
+            case Kind.Specialize:
+                // Ödeme ve iade SpecializeTurret'in içinde (upgrade ekranıyla aynı yol).
+                return _loadout.SpecializeTurret(o.Slot, o.Spec, o.Def);
 
             case Kind.WeaponStat:
             {

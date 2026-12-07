@@ -381,6 +381,17 @@ public class ShipLoadout : MonoBehaviour
             }
         }
 
+        // Kurulumla aynı gerekçe: hem upgrade ekranı hem sahte oyuncu buradan
+        // geçiyor. Uzmanlaşma karakter seçimi; hangisinin ne zaman seçildiği
+        // ölçülmezse "PD talebi var mı" sorusu cevapsız kalır.
+        BalanceLog.Event("uzmanlasma")
+                  .Num("slot",    slotIndex)
+                  .Str("onceki",  currentDef.turretSpecType.ToString())
+                  .Str("yeni",    newSpec.ToString())
+                  .Num("maliyet", newSpecDef.specCost)
+                  .Str("kaynak",  newSpecDef.specCostResource.ToString())
+                  .End();
+
         tc.Specialize(newSpec, newSpecDef);
         _installedDefs[slotIndex] = newSpecDef;
         return true;

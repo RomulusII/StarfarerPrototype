@@ -43,6 +43,7 @@ node Tools/Sim/run.js --kosu 8 --profil ucuz --level 1-10
 | `--nisan D` | nişan hatasının sabit bileşeni (derece) | 3.0 |
 | `--nisan-hiz D` | hedef hızına bağlı bileşen (derece / birim/sn) | 1.2 |
 | `--boost kural\|yok` | sahte oyuncu boost kullanır mı (bkz. `SimBooster`) | kural |
+| `--uzman A,B\|yok` | turret uzmanlaşma planı (`TurretSpecType` adları) | ucuz: `PointDefence,Flak` · odak: `Gatling,PointDefence` |
 | `--set ad=değer` | `BalanceConfig` / `LevelCurve` alanını ez (tekrarlanabilir) | — |
 | `--sure S` | oyun saniyesi sınırı | 5400 |
 | `--duvar S` | duvar saati sınırı (koşu başına) | 900 |
@@ -114,7 +115,7 @@ Toplam bir metrik "hangi TİP zorlaştı" sorusunu yutar, o yüzden ayrıca bir
 |---|---|---|
 | Nişan / ateş | `Assets/Scripts/Sim/SimPilot.cs` | hedef seçer, öngörülü nişan alır, gürültü bindirir |
 | Boost | `Assets/Scripts/Sim/SimBooster.cs` | kalkan < %35 → kalkan boost'u; kalkan ≥ %95 ve kalabalık → silah boost'u (histerezisli, lazerde silah boost'u yok) |
-| Alışveriş | `Assets/Scripts/Sim/SimShopper.cs` | iki profil + çıkmaz kaçınma (depo, jeneratör) |
+| Alışveriş | `Assets/Scripts/Sim/SimShopper.cs` | iki profil + çıkmaz kaçınma (depo, jeneratör) + uzmanlaşma planı |
 | Koşu yönetimi | `Assets/Scripts/Sim/SimRuntime.cs` | tohum, hızlandırma, bitiş, `--set` |
 | Yapılandırma | `Assets/Scripts/Sim/SimConfig.cs` | komut satırı |
 
@@ -138,9 +139,10 @@ sınanmadı.
   `Physics2D.simulationMode = Script` ile elle adımlamak gerekir.
 - **Nişan hatası kalibre EDİLMEDİ.** Varsayılan değerlerle ölçülen isabet
   oranı %43; insandan ölçülen %52. `--nisan` / `--nisan-hiz` ile aranmalı.
-- **Turret uzmanlaşması satın alınmıyor** (Point Defence, Gatling…).
-  Uzmanlaşma güç değil karakter seçimidir; doğru profili ölçülmemiş sayılara
-  dayanır. Önce temel eğri ölçülecek.
+- **Uzmanlaşma bir plan, karar değil.** `--uzman` sırası tabanı uyan
+  turretlere atanır; sahte oyuncu duruma göre seçmez. Soru "doğru seçti mi"
+  değil, "bu seçim dengeyi nasıl oynatıyor". `--uzman yok` eski davranış.
+  Değişiklik `uzmanlasma` olayına yazılır (insan oturumlarında da).
 - **Boost politikası tahmindir.** `SimBooster` eşikleri insan oturumlarından
   ölçülmedi. `--boost yok` eski davranışı (hiç basmamak) verir; Aralık 2026
   öncesi koşular boost'suzdur ve yeni koşularla doğrudan kıyaslanamaz.

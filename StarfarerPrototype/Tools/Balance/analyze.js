@@ -483,6 +483,23 @@ if (!boosts.length) {
   if (oyun) console.log(`  oyun süresinin %${(100 * acik / oyun).toFixed(0)}'inde bir boost açıktı`);
 }
 
+// ── Uzmanlaşma ──────────────────────────────────────────────────────────────
+//
+// Hangi karakter seçimi NE ZAMAN yapıldı. "PD talebi var mı" sorusunun
+// cevabı burada başlar: PD bomba gelmeden alındıysa bir talep değil alışkanlık.
+
+h("UZMANLAŞMA");
+const specs = by("uzmanlasma");
+if (!specs.length) {
+  console.log("  hiç uzmanlaşma yapılmamış");
+} else {
+  for (const s of specs) {
+    const dk = ((s.t || 0) / 60).toFixed(1);
+    console.log(`  ${pad(dk + "dk", 7)} slot ${pad(s.slot, 2)}  ${s.onceki} → ${s.yeni}` +
+                `  (${s.maliyet} ${s.kaynak})`);
+  }
+}
+
 // ── Performans ──────────────────────────────────────────────────────────────
 //
 // Ortalama FPS tek başına yanıltıcıdır: saniyede bir gelen 200 ms'lik takılma

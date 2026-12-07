@@ -53,7 +53,8 @@ CLAUDE.md'deki denge tabloları **kağıt modelden** gelir; hiçbiri oyunda
 
 Bunlar hakkında ölçüme dayanarak sonuç ÇIKARMA (bkz. `Tools/Sim/README.md`
 "Bilinen sınırlar"): boost politikası tahmindir (`--boost yok` ile
-kapatılabilir), turret uzmanlaşması hiç satın alınmıyor, ölüm sonrası devam yok, sahte oyuncunun hedef seçimi turretlerin
+kapatılabilir), turret uzmanlaşması duruma göre değil sabit plana göre
+alınıyor (`--uzman`), ölüm sonrası devam yok, sahte oyuncunun hedef seçimi turretlerin
 formülü. İsabet modeli insandan ölçülmüş tek bir orana (%52) kalibre edildi —
 dokunmatik veya farklı oyuncu için geçerli değil.
 

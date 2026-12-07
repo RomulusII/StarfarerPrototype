@@ -38,7 +38,17 @@ public static class SimRuntime
         var args = System.Environment.GetCommandLineArgs();
         if (!SimConfig.RequestedIn(args)) return;
 
-        Config = SimConfig.Parse(args);
+        try
+        {
+            Config = SimConfig.Parse(args);
+        }
+        catch (System.ArgumentException e)
+        {
+            // Bilinmeyen bir ad (ör. --uzman) koşuyu durdurur, sessizce atlanmaz.
+            Debug.LogError($"[Sim] {e.Message} — koşu durduruldu");
+            Application.Quit(4);
+            return;
+        }
         Active = true;
         Rng    = new System.Random(Config.seed);
         _wallStart = Time.realtimeSinceStartup;
@@ -154,6 +164,8 @@ public class SimDirector : MonoBehaviour
                   .Num("adim",        SimRuntime.Config.frameStep)
                   .Str("zorluk",      SimRuntime.Config.difficulty.ToString())
                   .Str("boost",       SimRuntime.Config.useBoost ? "kural" : "yok")
+                  .Str("uzman",       SimRuntime.Config.SpecPlan.Count == 0
+                                          ? "yok" : string.Join(",", SimRuntime.Config.SpecPlan))
                   .End();
     }
 

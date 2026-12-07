@@ -82,6 +82,18 @@ public class SimConfig
     /// </summary>
     public bool useBoost = true;
 
+    /// <summary>
+    /// Turret uzmanlaşma planı (bkz. SimShopper): sıradaki her giriş, tabanı
+    /// o uzmanlaşmaya uyan sıradaki turrete atanır. null = profilin
+    /// varsayılanı; boş liste = hiç uzmanlaşma (eski davranış, <c>--uzman yok</c>).
+    /// </summary>
+    public List<TurretSpecType> specPlan;
+
+    /// <summary>Profilin varsayılan planı — açıkça verilmemişse.</summary>
+    public List<TurretSpecType> SpecPlan => specPlan ?? (profile == "odak"
+        ? new List<TurretSpecType> { TurretSpecType.Gatling, TurretSpecType.PointDefence }
+        : new List<TurretSpecType> { TurretSpecType.PointDefence, TurretSpecType.Flak });
+
     /// <summary>Nişan hatasının yeniden çekilme sıklığı (sn).</summary>
     public float aimJitterPeriod = 0.2f;
 
@@ -140,6 +152,8 @@ public class SimConfig
                 case "--difficulty": c.difficulty = ParseDifficulty(Next(), c.difficulty); break;
                 case "--kayit-testi":
                 case "--save-test":  c.saveTest   = Next() ?? "kampanya";               break;
+                case "--uzman":
+                case "--spec":       c.specPlan   = ParseSpecPlan(Next());              break;
                 case "--boost":      c.useBoost   = ParseOnOff(Next(), c.useBoost);    break;
                 case "--kayit-ani":
                 case "--save-at":    c.saveTestAt = ParseFloat(Next(), c.saveTestAt);   break;
@@ -189,6 +203,26 @@ public class SimConfig
     static float ParseFloat(string s, float fallback)
         => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
 
+    /// <summary>
+    /// "PointDefence,Flak" ya da "yok". Bilinmeyen bir ad koşuyu DURDURUR —
+    /// sessizce atlansaydı plan hiç uygulanmadan "uzmanlaşma etkisiz" sonucu
+    /// çıkardı (--set'in bilinmeyen alan kuralıyla aynı gerekçe).
+    /// </summary>
+    static List<TurretSpecType> ParseSpecPlan(string s)
+    {
+        var plan = new List<TurretSpecType>();
+        if (string.IsNullOrEmpty(s) || s == "yok" || s == "none") return plan;
+        foreach (var part in s.Split(','))
+        {
+            if (System.Enum.TryParse<TurretSpecType>(part.Trim(), true, out var spec) &&
+                spec != TurretSpecType.None)
+                plan.Add(spec);
+            else
+                throw new System.ArgumentException("bilinmeyen uzmanlaşma: " + part);
+        }
+        return plan;
+    }
+
     static bool ParseOnOff(string s, bool fallback)
     {
         if (string.IsNullOrEmpty(s)) return fallback;
@@ -217,5 +251,6 @@ public class SimConfig
         => $"seed={seed} profil={profile} level={startLevel}-{endLevel} " +
            $"nisan={aimError.ToString(CultureInfo.InvariantCulture)}+" +
            $"{aimErrorPerSpeed.ToString(CultureInfo.InvariantCulture)}/hiz " +
-           $"zorluk={difficulty} boost={(useBoost ? "kural" : "yok")} ezme={overrides.Count}";
+           $"zorluk={difficulty} boost={(useBoost ? "kural" : "yok")} " +
+           $"uzman={(SpecPlan.Count == 0 ? "yok" : string.Join(",", SpecPlan))} ezme={overrides.Count}";
 }
