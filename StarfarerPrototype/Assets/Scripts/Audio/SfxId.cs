@@ -15,7 +15,7 @@ public enum SfxId
     // Çarpmalar — yüzeye göre (ImpactSurface)
     HitHull, HitShield, HitRock, HitComponent,
     // Oyuncunun kendi gemisi
-    PlayerHullHit, PlayerShieldHit, PlayerShieldDown,
+    PlayerHullHit, PlayerShieldHit, PlayerShieldDown, PlayerShieldUp,
     // Patlamalar
     ExpSmall, ExpMedium, ExpLarge, ExpBossPiece, ExpBossFinal, ExpFlak,
     ExpRocket, ExpNuke, ExpAsteroid, ExpBomb, ExpPlayer,
@@ -86,7 +86,8 @@ public static class SfxTable
         Set(SfxId.TurPd,         new SfxDef("tur_pd",          W, 0.22f, 55, 3, 0.04f));
         Set(SfxId.TurFlak,       new SfxDef("tur_flak",        W, 0.38f, 60, 2, 0.08f));
         Set(SfxId.TurEnergy,     new SfxDef("tur_energy",      W, 0.32f, 60, 3, 0.06f));
-        Set(SfxId.TurLaser,      new SfxDef("tur_laser",       W, 0.32f, 60, 2, 0.10f));
+        // Döngü: ışın nesnesine bağlı. Kopya tavanı döngülerde de işler (SfxManager.StartLoop)
+        Set(SfxId.TurLaser,      new SfxDef("tur_laser_loop",  W, 0.26f, 60, 2, 0f,    0f,    true));
         Set(SfxId.TurPlasma,     new SfxDef("tur_plasma",      W, 0.38f, 60, 2, 0.10f));
         Set(SfxId.TurMissile,    new SfxDef("tur_missile",     W, 0.40f, 62, 2, 0.12f));
         Set(SfxId.TurNukeLaunch, new SfxDef("tur_nuke_launch", W, 0.60f, 75, 1, 0.30f));
@@ -108,6 +109,7 @@ public static class SfxTable
         Set(SfxId.PlayerHullHit,    new SfxDef("player_hull_hit",    A, 0.60f, 85, 1, 0.15f, 0.06f, true));
         Set(SfxId.PlayerShieldHit,  new SfxDef("player_shield_hit",  A, 0.42f, 80, 1, 0.12f, 0.06f, true));
         Set(SfxId.PlayerShieldDown, new SfxDef("player_shield_down", A, 0.75f, 98, 1, 1.00f, 0.02f, true));
+        Set(SfxId.PlayerShieldUp,   new SfxDef("player_shield_up",   A, 0.60f, 90, 1, 1.00f, 0.02f, true));
 
         Set(SfxId.ExpSmall,     new SfxDef("exp_small",      X, 0.45f, 50, 4, 0.05f, 0.08f));
         Set(SfxId.ExpMedium,    new SfxDef("exp_medium",     X, 0.55f, 60, 3, 0.07f, 0.07f));

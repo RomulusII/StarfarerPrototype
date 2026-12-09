@@ -55,14 +55,64 @@ function clank(r, base, dur, n = 4) {
 }
 
 /**
- * Elektrik vızıltısı ("bzzz"): kalın testere + alt oktav kare, 50 Hz'lik
- * genlik titremesi ve sertleştirme. Saf sinüs YOK — tek başına sinüs kulakta
- * çan / tencere gibi çınlıyordu.
+ * Lazer ışını: üç hafif akortsuz testere (koro) + yarım frekansta uğultu +
+ * ışının üstünde dalgalanan cızırtı. Saf sinüs YOK (tencere gibi çınlıyordu);
+ * kare dalga, 50 Hz'lik derin titreme ve sert doyum da YOK — o "bzzz"
+ * oyuncuya fazla arcade geldi (Build 41). Titreme sığ ve yavaş: ışın
+ * vızıldamaz, yanar.
  */
-function buzz(r, n, f) {
-  const a = osc(n, "saw", f), b = osc(n, "square", f * 0.502, { duty: 0.3 });
-  const body = lp(mix(n, [a, 0.55], [b, 0.35]), J(r, 2600, 0.1), 0.9);
-  return drive(trem(body, J(r, 50, 0.1), 0.55), 2.2);
+function beam(r, n, f, { grit = 0 } = {}) {
+  const a = osc(n, "saw", f), b = osc(n, "saw", f * 1.006), c = osc(n, "saw", f * 0.994);
+  const body = lp(mix(n, [a, 0.4], [b, 0.35], [c, 0.35]), J(r, 1500, 0.1), 0.8);
+  const hum  = osc(n, "sine", f * 0.5);
+  const fizz = trem(bp(noise(n, r), J(r, 3800, 0.1), 1.4), 13, 0.4);
+  const sp   = hp(crackle(n, r, 14, { tail: 16 }), 3000);
+  let out = mix(n, [drive(body, 1.3), 0.7], [hum, 0.3], [fizz, 0.16], [sp, 0.1]);
+  out = trem(out, 6, 0.12);
+  return grit > 0 ? crush(drive(out, 1 + grit), 10) : out;
+}
+
+/**
+ * Kırılma: taş çatırtısı + kahverengi gövde + kısa gümleme. Asteroit
+ * parçalanması ve küçük gemi patlaması AYNI tarifi kullanır — oyuncu
+ * küçük gemi patlamasını asteroidinki gibi istedi (Build 41); eski
+ * `blast` küçük boyda tıslayan bir "pşşt" gibi duyuluyordu.
+ */
+function rubble(r, d) {
+  const n = N(d);
+  const g = env(lp(crackle(n, r, t => 700 * Math.exp(-t * 4), { tail: 60 }), 2200), { dec: d, curve: 1.4 });
+  const b = env(lp(noise(n, r, "brown"), sweep(900, 200, d)), { att: 0.003, dec: d, curve: 1.8 });
+  const t = env(osc(N(0.25), "sine", sweep(J(r, 120, 0.1), 45, 0.25)), { dec: 0.25 });
+  return drive(mix(n, [g, 0.8], [b, 0.8], [t, 0.7]), 1.6);
+}
+
+/**
+ * Küt: kapalı bir odadan gelen yankısız "dup". Hızla düşen alçak ton +
+ * boğuk tokmak gürültüsü, hepsi 600 Hz'in altında; kuyruk, çınlama ve yankı
+ * YOK. Kalkan isabetleri (Build 41 isteği). Perde düşüşü tonun telefon
+ * hoparlöründe de duyulmasını sağlar — 70 Hz'lik saf gövde orada kaybolur.
+ */
+function thud(r, { f, dur }) {
+  const n = N(dur);
+  const tone = env(osc(n, "sine", sweep(J(r, f * 3, 0.1), J(r, f, 0.08), 0.03)), { att: 0.001, dec: dur, curve: 2.6 });
+  const knock = env(lp(noise(N(0.035), r, "brown"), J(r, 420, 0.15), 0.9), { att: 0.0008, dec: 0.035, curve: 2 });
+  const felt = env(lp(noise(N(0.01), r), 900), { att: 0.0005, dec: 0.01, curve: 1.5 });
+  return lp(drive(mix(n, [tone, 1], [knock, 0.6], [felt, 0.25]), 1.3), 600, 0.7);
+}
+
+/**
+ * Elektrik motoru: temel + 2. ve 3. harmonik, kollektör dalgalanması
+ * (dönüş hızıyla orantılı genlik titremesi) ve fırça hışırtısı. freq t => Hz;
+ * kollektörün fazı frekanstan İNTEGRE edilir, yoksa süpürmede titreme
+ * hızı yanlış duyulur.
+ */
+function motor(r, n, freq) {
+  const f1 = osc(n, "sine", freq), f2 = osc(n, "sine", t => freq(t) * 2), f3 = osc(n, "saw", t => freq(t) * 3);
+  const ripple = osc(n, "sine", t => freq(t) / 6);
+  const brush = bp(noise(n, r), t => 900 + freq(t) * 2.5, 1.2);
+  const out = mix(n, [f1, 0.6], [f2, 0.3], [lp(f3, 2500), 0.15], [brush, 0.12]);
+  for (let i = 0; i < n; i++) out[i] *= 1 - 0.28 * (0.5 + 0.5 * ripple[i]);
+  return drive(out, 1.3);
 }
 
 /**
@@ -98,13 +148,8 @@ const sounds = {
     return drive(mix(n, [crack, 0.7], [zing, 0.25], [body, 0.35], [thump, 0.9]), 1.4);
   }},
 
-  // Ana lazer: sürekli elektrik vızıltısı "bzzz" (döngü) + kıvılcım çıtırtısı.
-  gun_laser_loop: { variants: 1, loop: true, gen: r => makeLoop(n => {
-    const z = buzz(r, n, 112);
-    const sp = hp(crackle(n, r, 22, { tail: 18 }), 2500);
-    const hiss = bp(noise(n, r), 4200, 1.2);
-    return mix(n, [z, 0.75], [sp, 0.18], [hiss, 0.07]);
-  }, 1.0) },
+  // Ana lazer: sürekli yanan ışın (döngü, bkz. beam)
+  gun_laser_loop: { variants: 1, loop: true, gen: r => makeLoop(n => beam(r, n, 130), 1.0) },
 
   // Plazma şarjı: titreşen tını + tıslama (döngü; perdeyi oyun yükseltir)
   gun_plasma_charge_loop: { variants: 1, loop: true, gen: r => makeLoop(n => {
@@ -165,13 +210,9 @@ const sounds = {
     return mix(n, [a, 0.6], [b, 0.3]);
   }},
 
-  // Lazer turreti: ana lazerle aynı "bzzz", daha ince ve kısa (ışın 1.5 sn yanar)
-  tur_laser: { variants: 4, gen: r => {
-    const d = J(r, 0.32, 0.1), n = N(d);
-    const z = env(buzz(r, n, J(r, 150, 0.1)), { att: 0.004, hold: 0.06, dec: d - 0.065, curve: 1.6 });
-    const zap = env(hp(noise(N(0.04), r), 3500), { dec: 0.04 });
-    return mix(n, [z, 0.8], [zap, 0.3]);
-  }},
+  // Lazer turreti: ana lazerin ışını, daha ince. DÖNGÜ — ışın nesnesine
+  // bağlı, ışın yandığı sürece çalar (yanma süresi ateş hızı statıyla kısalır)
+  tur_laser_loop: { variants: 1, loop: true, gen: r => makeLoop(n => beam(r, n, 175), 1.0) },
 
   tur_plasma: { variants: 4, gen: r => {
     const d = 0.32, n = N(d);
@@ -224,12 +265,12 @@ const sounds = {
     return drive(mix(n, [w, 0.8], [g, 0.4]), 1.4);
   }},
 
-  // Düşman lazer ışını (1.5 sn yanar): kirli, iki osilatörlü vızıltı
+  // Düşman lazer ışını: aynı ışın, alçak ve kirli. Işın SABİT 1.5 sn yanar
+  // (EnemyBot), ses de o kadar sürer — döngü değil, çünkü düşman sayısı
+  // yüzlere çıkıyor ve tek atışlar kalabalık kurallarından geçiyor.
   en_laser: { variants: 4, gen: r => {
-    const d = J(r, 0.6, 0.1), n = N(d);
-    const a = osc(n, "saw", J(r, 540, 0.1)), b = osc(n, "saw", J(r, 548, 0.1));
-    const v = env(lp(mix(n, [a, 0.5], [b, 0.5]), 2200), { att: 0.02, hold: 0.15, dec: d - 0.17, curve: 1.5 });
-    return crush(drive(trem(v, 30, 0.35), 1.8), 7);
+    const d = 1.5, n = N(d);
+    return env(beam(r, n, J(r, 95, 0.1), { grit: 0.8 }), { att: 0.03, hold: 1.22, dec: 0.25, curve: 1.4 });
   }},
 
   // Bomber'ın komponent burst'ü: elektronik arıza
@@ -271,12 +312,8 @@ const sounds = {
     return drive(mix(n, [c, 0.7], [g, 0.6], [b, 0.6], [t, 0.5]), 1.6);
   }},
 
-  hit_shield: { variants: 4, gen: r => {
-    const d = J(r, 0.16, 0.1), n = N(d);
-    const z = env(bp(noise(n, r), sweep(J(r, 2500, 0.15), 4500, d), 2.5), { dec: d, curve: 1.6 });
-    const s = env(ring(osc(n, "sine", sweep(J(r, 1100, 0.1), 1900, d)), J(r, 230, 0.1)), { dec: d, curve: 2 });
-    return mix(n, [z, 0.6], [s, 0.4]);
-  }},
+  // Kalkan: kapalı odadan gelen yankısız "dup" (bkz. thud)
+  hit_shield: { variants: 4, gen: r => thud(r, { f: 85, dur: J(r, 0.1, 0.1) }) },
 
   hit_rock: { variants: 4, gen: r => {
     const d = J(r, 0.13, 0.1), n = N(d);
@@ -304,25 +341,28 @@ const sounds = {
     return drive(mix(n, [t, 1], [g, 0.5], [ns, 0.4]), 2);
   }},
 
-  player_shield_hit: { variants: 4, gen: r => {
-    const d = J(r, 0.3, 0.1), n = N(d);
-    const thr = env(trem(osc(n, "sine", J(r, 150, 0.08)), 35, 0.6), { dec: d, curve: 1.6 });
-    const sw = env(bp(noise(n, r), sweep(3200, 700, d), 1.8), { dec: d, curve: 1.8 });
-    return mix(n, [thr, 0.7], [sw, 0.5]);
+  // Kendi kalkanın: aynı "dup", daha derin ve dolgun
+  player_shield_hit: { variants: 4, gen: r => thud(r, { f: 65, dur: J(r, 0.16, 0.1) }) },
+
+  // Kalkan çöktü: enerjisi kesilen elektrik motoru durur — inceden kalına.
+  // Serbest dönen motor gibi üstel yavaşlar: önce hızlı iner, sonra sürünür.
+  player_shield_down: { variants: 3, gen: r => {
+    const d = J(r, 1.5, 0.06), n = N(d), f0 = J(r, 720, 0.06), f1 = 38;
+    const m = motor(r, n, t => f1 + (f0 - f1) * Math.exp(-t * 3.2));
+    return env(m, { att: 0.004, dec: d, curve: 0.9 });
   }},
 
-  // Kalkan çöktü: inen, yavaşlayan "güç kesildi"
-  player_shield_down: { variants: 3, gen: r => {
-    const d = J(r, 1.0, 0.08), n = N(d);
-    const s = env(lp(osc(n, "saw", sweep(J(r, 900, 0.1), 70, d)), sweep(4000, 400, d)), { dec: d, curve: 1.2 });
-    const t = trem(s, sweep(30, 4, d, "lin"), 0.6);
-    const c = env(hp(crackle(n, r, 200, { tail: 14 }), 2500), { dec: d * 0.6 });
-    return drive(mix(n, [t, 0.8], [c, 0.3]), 1.5);
+  // Kalkan devrede: motor hızla kalkar — kalından inceye, tepede kısa tutar
+  player_shield_up: { variants: 3, gen: r => {
+    const d = J(r, 0.8, 0.06), n = N(d), f0 = 45, f1 = J(r, 760, 0.06), up = 0.5;
+    const m = motor(r, n, t => f0 + (f1 - f0) * (1 - Math.exp(-4 * Math.min(t, up) / up)) / (1 - Math.exp(-4)));
+    return env(m, { att: 0.02, hold: up - 0.02, dec: d - up, curve: 1.3 });
   }},
 
   // ---- Patlamalar ----
 
-  exp_small:  { variants: 4, gen: r => blast(r, { dur: J(r, 0.5, 0.1), f0: 4500, f1: 400, thump: 140, crack: 80 }) },
+  // Küçük gemi: asteroit kırılmasıyla aynı tarif, biraz kısa (bkz. rubble)
+  exp_small:  { variants: 4, gen: r => rubble(r, J(r, 0.5, 0.1)) },
   exp_medium: { variants: 4, gen: r => blast(r, { dur: J(r, 0.85, 0.1), f0: 3500, f1: 250, thump: 110, crack: 70, rumble: 0.3 }) },
   exp_large:  { variants: 4, gen: r => blast(r, { dur: J(r, 1.3, 0.1), f0: 3000, f1: 160, thump: 90, thumpEnd: 30, crack: 60, rumble: 0.6, dirt: 2 }) },
 
@@ -368,14 +408,8 @@ const sounds = {
     return echo(drive(mix(n, [flash, 0.5], [sub, 1], [body, 0.8], [ru, 0.9], [cr, 0.3]), 2.4), 0.31, 0.4, 0.35);
   }},
 
-  // Asteroit parçalanması: taş çatırtısı, iri taneli
-  exp_asteroid: { variants: 4, gen: r => {
-    const d = J(r, 0.6, 0.1), n = N(d);
-    const g = env(lp(crackle(n, r, t => 700 * Math.exp(-t * 4), { tail: 60 }), 2200), { dec: d, curve: 1.4 });
-    const b = env(lp(noise(n, r, "brown"), sweep(900, 200, d)), { att: 0.003, dec: d, curve: 1.8 });
-    const t = env(osc(N(0.25), "sine", sweep(J(r, 120, 0.1), 45, 0.25)), { dec: 0.25 });
-    return drive(mix(n, [g, 0.8], [b, 0.8], [t, 0.7]), 1.6);
-  }},
+  // Asteroit parçalanması: taş çatırtısı, iri taneli (bkz. rubble)
+  exp_asteroid: { variants: 4, gen: r => rubble(r, J(r, 0.6, 0.1)) },
 
   // Bomba: kirli, orta boy patlama
   exp_bomb: { variants: 4, gen: r => crush(blast(r, { dur: J(r, 0.7, 0.1), f0: 3200, f1: 300, thump: 120, crack: 90, rumble: 0.3, dirt: 2.6 }), 8) },

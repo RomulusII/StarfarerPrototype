@@ -370,6 +370,7 @@ public class LaserBeam : MonoBehaviour
             beam.stats       = owner?.Stats;
             // Renk sahibin hasar seviyesinden yeniden türer — ayrı kayıt alanı gerekmez
             beam.damageLevel = owner != null ? owner.GetStatLevel("damage") : 0;
+            Sfx.StartLoop(SfxId.TurLaser, go);
         }
         beam.Init();
         beam._remaining      = s.remaining;   // Init tam süreyle başlatır

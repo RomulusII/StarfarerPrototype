@@ -203,6 +203,13 @@ public class ShieldGeneratorComponent : ShipComponentBase
         _reactivating    = true;
         _reactivateTimer = ShieldBubbleEffect.ExpandDuration;
         SpawnReactivationVisual(0f);
+
+        // Çöküş sesinin aynası: o yalnızca TOPLAM kalkan sıfıra inince çalar,
+        // bu da yalnızca kalkan sıfırdan dönünce — başka bir jeneratör hâlâ
+        // ayaktayken açılan ikinci kalkan sessizdir. Kayıttan dönüşte çalmaz
+        // (RestoreRuntime bu yoldan geçmiyor).
+        if (GetTotalShield() - currentShield <= 0.01f)
+            Sfx.Play(SfxId.PlayerShieldUp, transform.position);
     }
 
     void SpawnReactivationVisual(float elapsed)

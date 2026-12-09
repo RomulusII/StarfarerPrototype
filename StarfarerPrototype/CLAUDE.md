@@ -3379,7 +3379,7 @@ SkinGen ile aynı ilke):
 | Lisans | Kod da çıktısı da projenin. Üçüncü taraf yok (`Tools/SfxGen/LICENSES.md`) |
 | Sentez | sfxr tarzı. Osilatör, gürültü (beyaz/pembe/kahverengi), çatırtı, modal metal çınlaması, biquad filtre süpürmesi, doyum ve yankı katmanları |
 | Varyant | Sık çalanlarda 4, nadirlerde 3. Aynı tarif farklı tohumla çalışır: perde, süre ve filtre ±%8–20 oynar. Yönetici bir önceki varyantı tekrar seçmez, üstüne ±perde ekler |
-| Biçim | 16 bit, mono, 32 kHz WAV. 50 ses, 178 dosya, 6.6 MB (repo). Build'de sıkıştırılır |
+| Biçim | 16 bit, mono, 32 kHz WAV. 51 ses, 178 dosya, 7.1 MB (repo). Build'de sıkıştırılır |
 | Gürlük | Tepe 0.89'a eşitlenir, ortalama (RMS) 0.22'yi aşarsa kısılır. Algılanan gürlük tepeden değil ortalamadan gelir. Bu yüzden oyundaki `Volume` olayın ÖNEMİDİR, dosyanın gürlüğü değil |
 | Dış ses | CC0 bir dosya üretilenin YERİNE konabilir: oyun klibi adla yükler. `LICENSES.md`'ye yazılır ve `gen.js`'teki `keep` listesine eklenir |
 
@@ -3422,11 +3422,12 @@ kaydırırdı. Kayıt `Random.state`'i geri yüklüyor ve dünya o diziyle sür�
 | Grup | Olay → ses | Kanca |
 |---|---|---|
 | Ana silah | Raylı Top `gun_rail`; Lazer döngü `gun_laser_loop` (ışın nesnesine bağlı, ışın yok olunca 0.08 sn'de söner); Plazma şarjı `gun_plasma_charge_loop` (perde 0.7 → 1.6, düzey 0.5 → 1, şarjla birlikte) ve atış `gun_plasma_fire` (boyu şarj oranından) | `WeaponController` |
-| Turret | uzmanlaşma başına bir ses; uzmanlaşmamış turret taban tipininkini çalar (`TurretController.FireSfx`) | `SpawnBullet` |
+| Turret | uzmanlaşma başına bir ses; uzmanlaşmamış turret taban tipininkini çalar (`TurretController.FireSfx`). Lazer turreti istisna: `tur_laser_loop` ışın nesnesine bağlı döngü, ışın yandığı sürece çalar (yanma süresi ateş hızıyla kısalır). Döngülerde de kopya tavanı işler (`SfxManager.StartLoop`), aynı anda en fazla 2 | `SpawnBullet`, `SpawnLaserBeam` |
 | Savaşçı | `fighter_fire`, ölümü `exp_small` | `FighterShip` |
 | Düşman | Kinetic / Cannon / Rocket ayrı; lazer ışını `en_laser`; komponent atışı `en_component`; bomba bırakma `en_bomb_drop`; boss hardpoint'i `boss_fire` | `EnemyBot`, `BossShip` |
 | Çarpma | **her mermi**, yüzeye göre: gövde, kalkan, kaya, komponent. Ses de rengin kuralını izler: ÇARPILANI anlatır. Boyu hasardan türer | `HitEffect.SpawnImpact` |
 | Oyuncuya isabet | genel çarpmanın ÜSTÜNE gövde `player_hull_hit` ve kalkan `player_shield_hit` ayrı. Kalkan bu vuruşla sıfıra inerse `player_shield_down` | `PlayerShip.TakeDamage` |
+| Kalkan devrede | `player_shield_up`, yalnızca TOPLAM kalkan sıfırdan dönünce (çöküş sesinin aynası); kayıttan dönüşte çalmaz | `ShieldGeneratorComponent.TriggerReactivation` |
 | Gemi ölümü | gövde ölçüsünden üç boy: √(en×boy) < 33 küçük, < 50 orta, üstü büyük. Sınıf içinde size ince ayar verir. Son darbe lazerdense (`WeaponType.Laser`, turret lazeri dahil) YARI düzeyde çalar: ışın bir dalgayı art arda eritir, tam düzeydeki patlamalar lazeri bastırıyordu. Yalnızca düzey düşer, perde değişmez (`Sfx.Play`'in `volume` parametresi) | `EnemyBot.PlayDeathSound` |
 | Boss | geliş `move_boss_arrive` (kayıttan dönüşte çalmaz); hardpoint yıkımı `exp_medium`; ölüm sekansında parça başına `exp_boss_piece`, sonunda `exp_boss_final` | `BossShip` |
 | Alan hasarı | güdümlü roket `exp_rocket`, nükleer `exp_nuke`. Ayrım yarıçaptan: ≥ 2.5 (nükleer 3.2, roket 1.2; yarıçap yükseltilmiyor). Ayrı bir alan kayda girmesi gereken bir durum olurdu | `TurretBullet.Explode` |
@@ -3450,8 +3451,27 @@ fona dönüşürdü. Onun yerine üç vurgu var:
 
 - Lazer sesinde **saf sinüs yok.** İlk sürümde 8 Hz titreyen 880 Hz'lik ve
   alçalan 2300 Hz'lik sinüsler vardı; kulakta "tencereye vurulmuş" gibi
-  çınlıyordu. Şimdi ortak `buzz` gövdesi: 112 Hz (turret 150 Hz) testere + alt
-  oktav kare, 50 Hz genlik titremesi, sertleştirme — "bzzz".
+  çınlıyordu. Build 35'te `buzz` geldi (testere + alt oktav kare, 50 Hz derin
+  titreme, sert doyum). **Build 41 geri bildirimi: fazla arcade.** Şimdi ortak
+  `beam` gövdesi: üç hafif akortsuz testere (koro) + yarım frekansta uğultu +
+  dalgalanan cızırtı, 6 Hz'lik sığ titreme, hafif doyum. Ana lazer 130 Hz,
+  turret 175 Hz, düşman 95 Hz ve kirli (bit indirgeme).
+- **Işının sesi ışın kadar sürer.** Lazer turreti 1.5 sn'lik ışına 0.32 sn'lik
+  tek atış çalıyordu; artık ışına bağlı döngü. Düşman ışını sabit 1.5 sn
+  yandığı için sesi de 1.5 sn'lik tek atış — döngü yapılmadı, çünkü düşman
+  sayısı yüzlere çıkıyor ve döngüler kalabalık kurallarından (ekran dışı,
+  zoom, kısma) geçmiyor. Bedeli: ışın sahibiyle erken ölürse ses ~1 sn sürer.
+- **Küçük gemi patlaması asteroit kırılmasıdır** (`rubble`, oyuncu isteği):
+  eski `blast` küçük boyda tıslayan bir "pşşt" gibiydi. Savaşçı, toplayıcı ve
+  havada vurulan bomba da bu sesi çalar.
+- **Kalkan isabeti kapalı odadan gelen küt "dup"** (`thud`): hızla düşen alçak
+  ton + boğuk tokmak gürültüsü, 600 Hz alçak geçiren, kuyruk ve yankı yok
+  (enerjinin %94–97'si 600 Hz'in altında, ses 0.10–0.15 sn). Eskisi yükselen
+  halka modülasyonlu bir "vıyy"dı. Düşman kalkanı 85 Hz, kendi kalkanın 65 Hz.
+- **Kalkan inişi duran, devreye girişi kalkan bir elektrik motoru** (`motor`:
+  temel + 2./3. harmonik, dönüşle orantılı kollektör dalgalanması, fırça
+  hışırtısı). İniş serbest dönen motor gibi üstel yavaşlar (~720 → 40 Hz,
+  1.5 sn), kalkış hızla çıkar (45 → 760 Hz, 0.5 sn) ve tepede kısa tutar.
 - Hareket seslerinde **osilatör yok.** Yükselen testere tonu siren / alarm
   gibi ("vuiiiy") duyuluyordu. Şimdi ortak `passby`: yalnızca gürültü, merkezi
   çıkıp inen geniş bant (Q 0.6–0.9) + kahverengi uğultu — rüzgâr, geçen uçak.

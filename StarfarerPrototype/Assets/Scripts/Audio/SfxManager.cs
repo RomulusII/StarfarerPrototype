@@ -155,6 +155,12 @@ public class SfxManager : MonoBehaviour
         var clips = _clips[(int)id];
         if (clips.Length == 0) return null;
 
+        // Kopya tavanı döngülerde de geçerli: dört lazer turreti aynı anda
+        // yanınca dört kaynak üst üste binip gürlüğü katlamasın.
+        int same = 0;
+        foreach (var l in _loops) if (l.Id == id && l.Host != null) same++;
+        if (same >= SfxTable.Get(id).MaxVoices) return null;
+
         var src = gameObject.AddComponent<AudioSource>();
         src.playOnAwake  = false;
         src.spatialBlend = 0f;
