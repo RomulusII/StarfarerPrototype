@@ -45,13 +45,15 @@ public readonly struct SfxDef
     public readonly float  MinInterval; // iki çalış arası en az, GERÇEK saniye
     public readonly float  PitchJitter; // ± oran
     public readonly bool   Anywhere;    // ekran dışındayken de çalar
+    public readonly float  OffscreenGain; // Anywhere sesin ekran dışındaki düzeyi (1 = kısılmaz)
 
     public SfxDef(string file, SfxBus bus, float volume, int priority, int maxVoices,
-                  float minInterval, float pitchJitter = 0.06f, bool anywhere = false)
+                  float minInterval, float pitchJitter = 0.06f, bool anywhere = false,
+                  float offscreenGain = 1f)
     {
         File = file; Bus = bus; Volume = volume; Priority = priority;
         MaxVoices = maxVoices; MinInterval = minInterval;
-        PitchJitter = pitchJitter; Anywhere = anywhere;
+        PitchJitter = pitchJitter; Anywhere = anywhere; OffscreenGain = offscreenGain;
     }
 }
 
@@ -75,19 +77,21 @@ public static class SfxTable
         const SfxBus W = SfxBus.Weapon, E = SfxBus.Enemy, I = SfxBus.Impact,
                      X = SfxBus.Explosion, M = SfxBus.Movement, A = SfxBus.Alert, U = SfxBus.Ui;
 
-        //                                         dosya              grup ses   önc  ses  aralık  perde  her yerde
-        Set(SfxId.GunRail,             new SfxDef("gun_rail",               W, 0.55f, 90, 2, 0.05f, 0.05f, true));
-        Set(SfxId.GunLaserLoop,        new SfxDef("gun_laser_loop",         W, 0.30f, 95, 1, 0f,    0f,    true));
-        Set(SfxId.GunPlasmaChargeLoop, new SfxDef("gun_plasma_charge_loop", W, 0.28f, 95, 1, 0f,    0f,    true));
-        Set(SfxId.GunPlasmaFire,       new SfxDef("gun_plasma_fire",        W, 0.70f, 92, 2, 0.05f, 0.05f, true));
+        // Ana silah ekran dışındayken (kamera kaydırılmış) %80 düzeyde çalar.
+        //                                         dosya              grup ses   önc  ses  aralık  perde  her yerde  dışarıda
+        Set(SfxId.GunRail,             new SfxDef("gun_rail",               W, 0.55f, 90, 2, 0.05f, 0.05f, true, 0.8f));
+        Set(SfxId.GunLaserLoop,        new SfxDef("gun_laser_loop",         W, 0.21f, 95, 1, 0f,    0f,    true, 0.8f));
+        Set(SfxId.GunPlasmaChargeLoop, new SfxDef("gun_plasma_charge_loop", W, 0.28f, 95, 1, 0f,    0f,    true, 0.8f));
+        Set(SfxId.GunPlasmaFire,       new SfxDef("gun_plasma_fire",        W, 0.70f, 92, 2, 0.05f, 0.05f, true, 0.8f));
 
         Set(SfxId.TurKinetic,    new SfxDef("tur_kinetic",     W, 0.35f, 60, 3, 0.05f));
         Set(SfxId.TurGatling,    new SfxDef("tur_gatling",     W, 0.28f, 55, 3, 0.045f));
         Set(SfxId.TurPd,         new SfxDef("tur_pd",          W, 0.22f, 55, 3, 0.04f));
         Set(SfxId.TurFlak,       new SfxDef("tur_flak",        W, 0.38f, 60, 2, 0.08f));
         Set(SfxId.TurEnergy,     new SfxDef("tur_energy",      W, 0.32f, 60, 3, 0.06f));
-        // Döngü: ışın nesnesine bağlı. Kopya tavanı döngülerde de işler (SfxManager.StartLoop)
-        Set(SfxId.TurLaser,      new SfxDef("tur_laser_loop",  W, 0.26f, 60, 2, 0f,    0f,    true));
+        // Kısa tek atış (Build 43 — ışın boyu süren döngü rahatsız ediyordu).
+        // Ekran dışında susmaz ama çok kısık çalar.
+        Set(SfxId.TurLaser,      new SfxDef("tur_laser",       W, 0.18f, 60, 2, 0.06f, 0.04f, true, 0.3f));
         Set(SfxId.TurPlasma,     new SfxDef("tur_plasma",      W, 0.38f, 60, 2, 0.10f));
         Set(SfxId.TurMissile,    new SfxDef("tur_missile",     W, 0.40f, 62, 2, 0.12f));
         Set(SfxId.TurNukeLaunch, new SfxDef("tur_nuke_launch", W, 0.60f, 75, 1, 0.30f));
@@ -96,7 +100,7 @@ public static class SfxTable
         Set(SfxId.EnKinetic,   new SfxDef("en_kinetic",   E, 0.28f, 40, 3, 0.05f));
         Set(SfxId.EnCannon,    new SfxDef("en_cannon",    E, 0.42f, 45, 2, 0.10f));
         Set(SfxId.EnRocket,    new SfxDef("en_rocket",    E, 0.38f, 45, 2, 0.10f));
-        Set(SfxId.EnLaser,     new SfxDef("en_laser",     E, 0.32f, 45, 2, 0.12f));
+        Set(SfxId.EnLaser,     new SfxDef("en_laser",     E, 0.22f, 45, 2, 0.12f));
         Set(SfxId.EnComponent, new SfxDef("en_component", E, 0.38f, 50, 2, 0.10f));
         Set(SfxId.EnBombDrop,  new SfxDef("en_bomb_drop", E, 0.40f, 50, 2, 0.15f));
         Set(SfxId.BossFire,    new SfxDef("boss_fire",    E, 0.55f, 70, 2, 0.08f, 0.06f, true));
@@ -111,7 +115,9 @@ public static class SfxTable
         Set(SfxId.PlayerShieldDown, new SfxDef("player_shield_down", A, 0.75f, 98, 1, 1.00f, 0.02f, true));
         Set(SfxId.PlayerShieldUp,   new SfxDef("player_shield_up",   A, 0.60f, 90, 1, 1.00f, 0.02f, true));
 
-        Set(SfxId.ExpSmall,     new SfxDef("exp_small",      X, 0.45f, 50, 4, 0.05f, 0.08f));
+        // Küçük gemi asteroidin DOSYASINI çalar: aynı tarifi ayrı üretmek bile
+        // süre ve düzey farkıyla başka bir ses gibi duyuluyordu (Build 43)
+        Set(SfxId.ExpSmall,     new SfxDef("exp_asteroid",   X, 0.50f, 50, 4, 0.05f, 0.08f));
         Set(SfxId.ExpMedium,    new SfxDef("exp_medium",     X, 0.55f, 60, 3, 0.07f, 0.07f));
         Set(SfxId.ExpLarge,     new SfxDef("exp_large",      X, 0.65f, 70, 2, 0.10f, 0.06f));
         Set(SfxId.ExpBossPiece, new SfxDef("exp_boss_piece", X, 0.70f, 85, 2, 0.20f, 0.06f, true));

@@ -115,6 +115,7 @@ public class SfxLoop
     internal GameObject  Host;
     internal AudioSource Source;
     internal float       Fade;      // 0 → 1 giriş, host gidince 1 → 0
+    internal float       PosGain = 1f; // host'un ekrandaki yerinden gelen kısma
     internal bool        Released;
 
     /// <summary>Host'u yok etmeden susturmak için.</summary>

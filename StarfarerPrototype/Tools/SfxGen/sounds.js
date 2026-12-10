@@ -74,7 +74,7 @@ function beam(r, n, f, { grit = 0 } = {}) {
 
 /**
  * Kırılma: taş çatırtısı + kahverengi gövde + kısa gümleme. Asteroit
- * parçalanması ve küçük gemi patlaması AYNI tarifi kullanır — oyuncu
+ * parçalanması; küçük gemi patlaması da AYNI dosyayı çalar (SfxTable) — oyuncu
  * küçük gemi patlamasını asteroidinki gibi istedi (Build 41); eski
  * `blast` küçük boyda tıslayan bir "pşşt" gibi duyuluyordu.
  */
@@ -210,9 +210,12 @@ const sounds = {
     return mix(n, [a, 0.6], [b, 0.3]);
   }},
 
-  // Lazer turreti: ana lazerin ışını, daha ince. DÖNGÜ — ışın nesnesine
-  // bağlı, ışın yandığı sürece çalar (yanma süresi ateş hızı statıyla kısalır)
-  tur_laser_loop: { variants: 1, loop: true, gen: r => makeLoop(n => beam(r, n, 175), 1.0) },
+  // Lazer turreti: ana lazerin ışını, daha ince, KISA tek atış. Işın boyu
+  // (1.5 sn) süren döngü rahatsız ediyordu (Build 43); ışın sesten uzun yanar.
+  tur_laser: { variants: 4, gen: r => {
+    const d = J(r, 0.55, 0.08), n = N(d);
+    return env(beam(r, n, J(r, 175, 0.06)), { att: 0.01, hold: 0.15, dec: d - 0.16, curve: 1.8 });
+  }},
 
   tur_plasma: { variants: 4, gen: r => {
     const d = 0.32, n = N(d);
@@ -265,12 +268,11 @@ const sounds = {
     return drive(mix(n, [w, 0.8], [g, 0.4]), 1.4);
   }},
 
-  // Düşman lazer ışını: aynı ışın, alçak ve kirli. Işın SABİT 1.5 sn yanar
-  // (EnemyBot), ses de o kadar sürer — döngü değil, çünkü düşman sayısı
-  // yüzlere çıkıyor ve tek atışlar kalabalık kurallarından geçiyor.
+  // Düşman lazer ışını: aynı ışın, alçak ve kirli, kısa tek atış. Işın 1.5 sn
+  // yanar ama ses onu izlemez — ışın boyu süren ses rahatsız ediyordu (Build 43).
   en_laser: { variants: 4, gen: r => {
-    const d = 1.5, n = N(d);
-    return env(beam(r, n, J(r, 95, 0.1), { grit: 0.8 }), { att: 0.03, hold: 1.22, dec: 0.25, curve: 1.4 });
+    const d = J(r, 0.6, 0.08), n = N(d);
+    return env(beam(r, n, J(r, 95, 0.1), { grit: 0.8 }), { att: 0.015, hold: 0.15, dec: d - 0.17, curve: 1.8 });
   }},
 
   // Bomber'ın komponent burst'ü: elektronik arıza
@@ -361,8 +363,6 @@ const sounds = {
 
   // ---- Patlamalar ----
 
-  // Küçük gemi: asteroit kırılmasıyla aynı tarif, biraz kısa (bkz. rubble)
-  exp_small:  { variants: 4, gen: r => rubble(r, J(r, 0.5, 0.1)) },
   exp_medium: { variants: 4, gen: r => blast(r, { dur: J(r, 0.85, 0.1), f0: 3500, f1: 250, thump: 110, crack: 70, rumble: 0.3 }) },
   exp_large:  { variants: 4, gen: r => blast(r, { dur: J(r, 1.3, 0.1), f0: 3000, f1: 160, thump: 90, thumpEnd: 30, crack: 60, rumble: 0.6, dirt: 2 }) },
 

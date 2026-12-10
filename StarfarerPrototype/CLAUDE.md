@@ -3379,7 +3379,7 @@ SkinGen ile aynı ilke):
 | Lisans | Kod da çıktısı da projenin. Üçüncü taraf yok (`Tools/SfxGen/LICENSES.md`) |
 | Sentez | sfxr tarzı. Osilatör, gürültü (beyaz/pembe/kahverengi), çatırtı, modal metal çınlaması, biquad filtre süpürmesi, doyum ve yankı katmanları |
 | Varyant | Sık çalanlarda 4, nadirlerde 3. Aynı tarif farklı tohumla çalışır: perde, süre ve filtre ±%8–20 oynar. Yönetici bir önceki varyantı tekrar seçmez, üstüne ±perde ekler |
-| Biçim | 16 bit, mono, 32 kHz WAV. 51 ses, 178 dosya, 7.1 MB (repo). Build'de sıkıştırılır |
+| Biçim | 16 bit, mono, 32 kHz WAV. 50 ses, 177 dosya, 6.9 MB (repo). Build'de sıkıştırılır |
 | Gürlük | Tepe 0.89'a eşitlenir, ortalama (RMS) 0.22'yi aşarsa kısılır. Algılanan gürlük tepeden değil ortalamadan gelir. Bu yüzden oyundaki `Volume` olayın ÖNEMİDİR, dosyanın gürlüğü değil |
 | Dış ses | CC0 bir dosya üretilenin YERİNE konabilir: oyun klibi adla yükler. `LICENSES.md`'ye yazılır ve `gen.js`'teki `keep` listesine eklenir |
 
@@ -3405,8 +3405,12 @@ sayılacağı ADINDAN anlaşılır (`_loop`, `exp_boss`, `exp_nuke`, `exp_large`
 | **Kopya tavanı ve en kısa aralık ses başına** (`MaxVoices`, `MinInterval`) | Gatling saniyede onlarca kez ateş eder, duyulan en fazla 3 kopyadır |
 | **24 kaynaklık havuz, öncelikle çalma** | Havuz doluysa önceliği en düşük ses susar (eşitse en eski). Yeni ses ondan da önemsizse hiç çalmaz. Sıra: oyuncu ölümü / boss final (100) > kalkan çöktü (98) > ana silah (90–95) > kendi gemine isabet (80–85) > boss > büyük patlamalar > turretler > düşman ateşi > çarpmalar (30–40) > kaçış itkisi (20) |
 | **Kalabalık kısması**: aynı anda 6'dan fazla dünya sesi çalıyorsa yeni ses √(6/n) ile kısılır (öncelik < 90) | Toplam gürlük patlamaz |
-| **Ekran dışı çalmaz** (`Anywhere` hariç: oyuncunun silahı ve gemisi, boss, uyarılar, nükleer) | Kadraj dışındaki savaş duyulmamalı |
-| **Kamera uzaklaştıkça dünya sesleri kısılır** (en uzak kadrajda ×0.55, `CameraController.ZoomOrani`). Sağ-sol kanalı ekrandaki X'ten gelir | Uzak bakış uzak ses |
+| **Ekran dışı çalmaz** (`Anywhere` hariç: oyuncunun silahı ve gemisi, lazer turreti, boss, uyarılar, nükleer) | Kadraj dışındaki savaş duyulmamalı |
+| **`Anywhere` ses ekran dışında `OffscreenGain` ile çalar**, kenardan uzaklaştıkça ayrıca ×1/(1 + uzaklık − 1) söner. Ana silah 0.8, lazer turreti 0.3, diğerleri 1 (kısılmaz) | Kamera kaydırılınca kadraj dışındaki kendi silahın susmamalı ama ekrandakinin önüne de geçmemeli (oyuncu isteği, Build 43) |
+| **Ekranın ortasından kenarına ses ×1 → ×0.7 iner** (`SfxManager.Place`; uzaklık kare ölçüyle, köşe de kenar). Uyarı grubu (`SfxBus.Alert`, kendi gemisinin durumu) konumdan kısılmaz | Odak ekranın ortası. Gemi kadrajın %29'unda durduğu için kendi silahın varsayılan kadrajda ×0.87 |
+| **Kamera uzaklaştıkça dünya sesleri kısılır** (en uzak kadrajda ×0.55, `CameraController.ZoomOrani`) | Uzak bakış uzak ses |
+| **Stereo:** sağ-sol kanalı ekrandaki X'ten, `(x − 0.5) × 1.2`, en fazla ±0.7 | Sağdaki patlama sağdan gelir. Tam ±1 değil: tek kulaklıkta ses kaybolmasın |
+| **Döngüler de konuma uyar**: kanal, konum kısması ve zoom her kare host'un yerinden yeniden hesaplanır | Kamera kayarken ana lazerin sesi kadrajla birlikte döner (Build 43'e kadar döngüler bunların hiçbirine uymuyordu) |
 
 **Oyun hızı:** bütün sınırlar GERÇEK zamanla ölçülür (`Time.unscaledTime`) ve
 perde hızla değişmez. 10x'te olaylar on kat sıklaşır, ama duyulan yoğunluk
@@ -3422,8 +3426,8 @@ kaydırırdı. Kayıt `Random.state`'i geri yüklüyor ve dünya o diziyle sür�
 | Grup | Olay → ses | Kanca |
 |---|---|---|
 | Ana silah | Raylı Top `gun_rail`; Lazer döngü `gun_laser_loop` (ışın nesnesine bağlı, ışın yok olunca 0.08 sn'de söner); Plazma şarjı `gun_plasma_charge_loop` (perde 0.7 → 1.6, düzey 0.5 → 1, şarjla birlikte) ve atış `gun_plasma_fire` (boyu şarj oranından) | `WeaponController` |
-| Turret | uzmanlaşma başına bir ses; uzmanlaşmamış turret taban tipininkini çalar (`TurretController.FireSfx`). Lazer turreti istisna: `tur_laser_loop` ışın nesnesine bağlı döngü, ışın yandığı sürece çalar (yanma süresi ateş hızıyla kısalır). Döngülerde de kopya tavanı işler (`SfxManager.StartLoop`), aynı anda en fazla 2 | `SpawnBullet`, `SpawnLaserBeam` |
-| Savaşçı | `fighter_fire`, ölümü `exp_small` | `FighterShip` |
+| Turret | uzmanlaşma başına bir ses; uzmanlaşmamış turret taban tipininkini çalar (`TurretController.FireSfx`). Lazer turretinin `tur_laser`'ı ateşleme anında kısa bir tek atış (~0.55 sn); ışın sesten uzun yanar. Döngülerde de kopya tavanı işler (`SfxManager.StartLoop`) | `SpawnBullet` |
+| Savaşçı | `fighter_fire`, ölümü `ExpSmall` | `FighterShip` |
 | Düşman | Kinetic / Cannon / Rocket ayrı; lazer ışını `en_laser`; komponent atışı `en_component`; bomba bırakma `en_bomb_drop`; boss hardpoint'i `boss_fire` | `EnemyBot`, `BossShip` |
 | Çarpma | **her mermi**, yüzeye göre: gövde, kalkan, kaya, komponent. Ses de rengin kuralını izler: ÇARPILANI anlatır. Boyu hasardan türer | `HitEffect.SpawnImpact` |
 | Oyuncuya isabet | genel çarpmanın ÜSTÜNE gövde `player_hull_hit` ve kalkan `player_shield_hit` ayrı. Kalkan bu vuruşla sıfıra inerse `player_shield_down` | `PlayerShip.TakeDamage` |
@@ -3433,9 +3437,9 @@ kaydırırdı. Kayıt `Random.state`'i geri yüklüyor ve dünya o diziyle sür�
 | Alan hasarı | güdümlü roket `exp_rocket`, nükleer `exp_nuke`. Ayrım yarıçaptan: ≥ 2.5 (nükleer 3.2, roket 1.2; yarıçap yükseltilmiyor). Ayrı bir alan kayda girmesi gereken bir durum olurdu | `TurretBullet.Explode` |
 | Flak | `exp_flak` | `TurretBullet.Detonate` |
 | Asteroit | parçalanma ve gemiye çarpma `exp_asteroid`, boydan (Large 1.4 / Medium 1 / Small 0.65) | `Asteroid` |
-| Bomba | gemiye ya da toplayıcıya çarpınca `exp_bomb`, havada vurulunca küçük `exp_small` | `Bomb` |
+| Bomba | gemiye ya da toplayıcıya çarpınca `exp_bomb`, havada vurulunca `ExpSmall` | `Bomb` |
 | Oyun sonu | `exp_player` | `GameManager.TriggerGameOver` |
-| Toplayıcı | alarm `collector_alarm` (yalnızca hasar ALAN çalar, 2 sn aralık bütün filoda ortak); ölümü `exp_small` | `CollectorShip` |
+| Toplayıcı | alarm `collector_alarm` (yalnızca hasar ALAN çalar, 2 sn aralık bütün filoda ortak); ölümü `ExpSmall` | `CollectorShip` |
 
 **Hareket sesi kasıtlı olarak SEYREK.** Gemi başına motor sesi ya da toplu bir
 motor döngüsü YOK. 200 gemiye ayrı ses vermek imkânsız, toplu bir uğultu da
@@ -3456,14 +3460,18 @@ fona dönüşürdü. Onun yerine üç vurgu var:
   `beam` gövdesi: üç hafif akortsuz testere (koro) + yarım frekansta uğultu +
   dalgalanan cızırtı, 6 Hz'lik sığ titreme, hafif doyum. Ana lazer 130 Hz,
   turret 175 Hz, düşman 95 Hz ve kirli (bit indirgeme).
-- **Işının sesi ışın kadar sürer.** Lazer turreti 1.5 sn'lik ışına 0.32 sn'lik
-  tek atış çalıyordu; artık ışına bağlı döngü. Düşman ışını sabit 1.5 sn
-  yandığı için sesi de 1.5 sn'lik tek atış — döngü yapılmadı, çünkü düşman
-  sayısı yüzlere çıkıyor ve döngüler kalabalık kurallarından (ekran dışı,
-  zoom, kısma) geçmiyor. Bedeli: ışın sahibiyle erken ölürse ses ~1 sn sürer.
-- **Küçük gemi patlaması asteroit kırılmasıdır** (`rubble`, oyuncu isteği):
-  eski `blast` küçük boyda tıslayan bir "pşşt" gibiydi. Savaşçı, toplayıcı ve
-  havada vurulan bomba da bu sesi çalar.
+- **Lazer sesi ışın kadar SÜRMEZ.** Build 42'de turret ışınına bağlı döngü ve
+  1.5 sn'lik düşman sesi denendi: uzun ses rahatsız etti (Build 43). Turret
+  ~0.55 sn, düşman ~0.6 sn tek atış; tını aynı kaldı, düzeyler %30 kısıldı
+  (ana lazer 0.30 → 0.21, turret 0.26 → 0.18, düşman 0.32 → 0.22). Ana lazer
+  döngü kalır: süresini oyuncunun parmağı belirliyor. (İlk turret sesi
+  0.35 sn'lik "arcade" bir vızıltıydı, Build 35–41.)
+- **Küçük gemi patlaması asteroit kırılmasıdır** (oyuncu isteği): `ExpSmall`
+  doğrudan `exp_asteroid` dosyalarını çalar, kendi dosyası yok. Build 42'de
+  aynı tarif (`rubble`) ayrı üretilmişti ama 0.1 sn kısa ve farklı düzeyde
+  olduğu için oyunda "değişmemiş" duyuldu. Savaşçı, toplayıcı ve havada
+  vurulan bomba da bu sesi çalar. Eski `blast` küçük boyda tıslayan bir
+  "pşşt" gibiydi.
 - **Kalkan isabeti kapalı odadan gelen küt "dup"** (`thud`): hızla düşen alçak
   ton + boğuk tokmak gürültüsü, 600 Hz alçak geçiren, kuyruk ve yankı yok
   (enerjinin %94–97'si 600 Hz'in altında, ses 0.10–0.15 sn). Eskisi yükselen
@@ -3515,7 +3523,7 @@ vardı. Açılış menüsüne ses ayarı konmadı, aynı sebepten.
 | WebGL | Tarayıcı ilk tıklama, dokunma ya da tuştan önce ses çaldırmaz | Açılış menüsü zaten tıklama istiyor. Öncesindeki istekler düşer, kuyruğa alınmaz |
 | WebGL | Yalnızca pozitif perde | Döngü perdesi en az 0.05'e kırpılır |
 | WebGL | `AudioMixer`'da yalnızca ses düzeyi çalışıyor, efekt ve filtre yok | Mixer kullanılmadı. Gruplar (`SfxBus`) ve düzey kodda. Bütün çeşitlilik dosyada ve perdede |
-| WebGL | Sesler AAC'ye çevriliyor. AAC döngü noktasında tıkırdayabilir | **Denenmedi.** İki döngü (lazer, plazma şarjı) WebGL'de dinlenmeli |
+| WebGL | Sesler AAC'ye çevriliyor. AAC döngü noktasında tıkırdayabilir | **Denenmedi.** İki döngü (ana lazer, plazma şarjı) WebGL'de dinlenmeli |
 | Android | Bellek ve kod çözme maliyeti | Mono, 22050 Hz, kısa seslerde ADPCM. Gerçek ses sayısı 32 (AudioManager), havuz 24 + döngüler |
 | Android | DSP tamponu 1024, ses gecikmesi | Değiştirilmedi. Cihazda gecikme duyulursa ölçülüp 512'ye çekilir |
 
@@ -3531,7 +3539,7 @@ kısması) tahmindir ve kulakla ayarlanacak. Bakılacaklar:
 
 Zayıf kalan sesler CC0 bir dosyayla değiştirilebilir (yukarıdaki "Dış ses"
 kuralı). Unity'de import edilip derlenmedi, yalnızca Roslyn'le derlendi:
-`SfxImport` ilk açılışta 178 dosyayı içe aktarır.
+`SfxImport` ilk açılışta 177 dosyayı içe aktarır.
 
 ## Ana Silah Slotu — Düzeltilen Hata
 

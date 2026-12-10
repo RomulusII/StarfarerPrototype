@@ -385,15 +385,15 @@ public class TurretController : ShipComponentBase
 
     void SpawnBullet(Transform target)
     {
-        // Lazer spec → anlık ışın atar, mermi değil. Sesi ışının kendisine
-        // bağlı bir döngüdür (SpawnLaserBeam): ışın yandığı sürece çalar.
+        Sfx.Play(FireSfx(), transform.position);
+
+        // Lazer spec → anlık ışın atar, mermi değil. Sesi ateşleme anında
+        // kısa bir tek atış; ışının boyunca süren döngü rahatsız ediyordu.
         if (specType == TurretSpecType.Laser)
         {
             SpawnLaserBeam();
             return;
         }
-
-        Sfx.Play(FireSfx(), transform.position);
 
         Vector3 spawnPos = transform.position + transform.right * 0.25f;
 
@@ -474,8 +474,6 @@ public class TurretController : ShipComponentBase
         beam.stats           = Stats;   // ışın atış saymaz: ıskalamaz (bkz. ComponentStats)
         beam.damageLevel     = GetStatLevel("damage");
         beam.Init();
-        // Işın yanma süresi bitince yok olur, ses de onunla söner
-        Sfx.StartLoop(SfxId.TurLaser, go);
     }
 
     void BeginReload()

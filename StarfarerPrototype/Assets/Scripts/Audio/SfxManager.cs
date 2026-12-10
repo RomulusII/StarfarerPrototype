@@ -14,8 +14,11 @@ using UnityEngine;
 ///   hızla değişmez: 10x'te de patlama patlama gibi duyulur.
 /// - **24 kaynaklık havuz, öncelikle çalma.** Havuz doluysa önceliği en düşük
 ///   (eşitse en eski) ses susar; yeni ses ondan da önemsizse hiç çalmaz.
-/// - **Ekran dışı çalmaz** (<see cref="SfxDef.Anywhere"/> hariç). Kamera
-///   uzaklaştıkça dünya sesleri kısılır, sağ-sol kanalı ekrandaki X'ten gelir.
+/// - **Ekran dışı çalmaz** (<see cref="SfxDef.Anywhere"/> hariç; onlar
+///   <see cref="SfxDef.OffscreenGain"/> düzeyinde, uzaklaştıkça daha da kısık
+///   çalar). Kamera uzaklaştıkça dünya sesleri kısılır.
+/// - **Konum:** ses ekranın ortasından kenarına doğru %70'e iner, sağ-sol
+///   kanalı ekrandaki X'ten gelir. Döngüler de buna her kare uyar.
 /// - **Kalabalık kısması:** aynı anda çalan dünya sesi arttıkça her biri
 ///   kısılır, toplam gürlük patlamaz.
 /// - Oyun duraklayınca döngüler durur; arayüz sesleri her zaman çalar.
@@ -31,6 +34,8 @@ public class SfxManager : MonoBehaviour
     const float PanWidth      = 1.2f;
     const float MaxPan        = 0.7f;
     const float FarZoomVolume = 0.55f;   // en uzak kadrajda dünya seslerinin düzeyi
+    const float EdgeVolume    = 0.70f;   // ekran kenarında, ortaya göre
+    const float OffscreenFalloff = 1.0f; // ekran dışında, kenardan her yarım ekran için ×1/(1+f)
     const int   CrowdFree     = 6;       // bu sayıya kadar kısma yok
 
     static SfxManager _instance;
@@ -68,6 +73,7 @@ public class SfxManager : MonoBehaviour
         public float   Gain;    // çağıranın ses çarpanı — aynı karedeki isteklerin en yükseği
         public float   Pan;
         public float   Dist;    // ekran merkezine uzaklık — en yakın istek temsil eder
+        public float   PosGain; // konumdan gelen kısma (en yakın isteğin)
         public bool    Ui;
     }
 
@@ -123,31 +129,48 @@ public class SfxManager : MonoBehaviour
         int i = (int)id;
         var def = SfxTable.Get(id);
 
-        float pan = 0f, dist = 0f;
+        float pan = 0f, dist = 0f, posGain = 1f;
         if (!ui)
         {
             if (!Cam()) return;
-            Vector3 vp = _cam.WorldToViewportPoint(pos);
-            bool visible = vp.x > -ViewMargin && vp.x < 1f + ViewMargin &&
-                           vp.y > -ViewMargin && vp.y < 1f + ViewMargin;
-            if (!visible && !def.Anywhere) return;
-            pan  = Mathf.Clamp((vp.x - 0.5f) * PanWidth, -MaxPan, MaxPan);
-            dist = Mathf.Abs(vp.x - 0.5f) + Mathf.Abs(vp.y - 0.5f);
+            if (!Place(pos, def, out pan, out dist, out posGain)) return;
         }
 
         ref var p = ref _pending[i];
         if (p.Count == 0)
         {
             _dirty.Add(i);
-            p.Pos = pos; p.Size = size; p.Gain = gain; p.Pan = pan; p.Dist = dist; p.Ui = ui;
+            p.Pos = pos; p.Size = size; p.Gain = gain; p.Pan = pan; p.Dist = dist; p.PosGain = posGain; p.Ui = ui;
         }
         else
         {
             if (size > p.Size) p.Size = size;
             if (gain > p.Gain) p.Gain = gain;
-            if (dist < p.Dist) { p.Pos = pos; p.Pan = pan; p.Dist = dist; }
+            if (dist < p.Dist) { p.Pos = pos; p.Pan = pan; p.Dist = dist; p.PosGain = posGain; }
         }
         p.Count++;
+    }
+
+    /// <summary>
+    /// Dünyadaki noktanın sağ-sol kanalı ve düzeyi. Uzaklık ekranın ortasından
+    /// kenarına 0 → 1 (kare ölçü: köşe de kenar sayılır), dışarısı 1'in üstü.
+    /// Uyarı sesleri (oyuncunun kendi gemisinin durumu) konumdan kısılmaz.
+    /// false = çalınmaz (ekran dışı ve <see cref="SfxDef.Anywhere"/> değil).
+    /// </summary>
+    bool Place(Vector2 pos, in SfxDef def, out float pan, out float dist, out float gain)
+    {
+        Vector3 vp = _cam.WorldToViewportPoint(pos);
+        bool visible = vp.x > -ViewMargin && vp.x < 1f + ViewMargin &&
+                       vp.y > -ViewMargin && vp.y < 1f + ViewMargin;
+        pan  = Mathf.Clamp((vp.x - 0.5f) * PanWidth, -MaxPan, MaxPan);
+        dist = Mathf.Max(Mathf.Abs(vp.x - 0.5f), Mathf.Abs(vp.y - 0.5f)) * 2f;
+        gain = 1f;
+        if (!visible && !def.Anywhere) return false;
+        if (def.Bus == SfxBus.Alert) return true;
+
+        gain = Mathf.Lerp(1f, EdgeVolume, Mathf.Clamp01(dist));
+        if (!visible) gain *= def.OffscreenGain / (1f + OffscreenFalloff * (dist - 1f));
+        return true;
     }
 
     internal SfxLoop StartLoop(SfxId id, GameObject host)
@@ -225,6 +248,7 @@ public class SfxManager : MonoBehaviour
 
         if (!p.Ui)
         {
+            vol *= p.PosGain;
             vol *= Mathf.Lerp(1f, FarZoomVolume, CameraController.ZoomOrani);
             if (def.Priority < 90 && crowd > CrowdFree)
                 vol *= Mathf.Sqrt((float)CrowdFree / crowd);
@@ -311,7 +335,15 @@ public class SfxManager : MonoBehaviour
             }
 
             var def = SfxTable.Get(l.Id);
-            l.Source.volume = Mathf.Clamp01(def.Volume * l.Volume * master * l.Fade);
+            // Konum her kare: kamera kayınca ya da gemi dönünce kanal ve düzey izler.
+            // Host gittiyse son değerler kalır (solma sürerken).
+            if (alive && Cam())
+            {
+                l.PosGain = Place(l.Host.transform.position, def, out float pan, out _, out float g) ? g : 0f;
+                l.PosGain *= Mathf.Lerp(1f, FarZoomVolume, CameraController.ZoomOrani);
+                l.Source.panStereo = pan;
+            }
+            l.Source.volume = Mathf.Clamp01(def.Volume * l.Volume * master * l.Fade * l.PosGain);
             l.Source.pitch  = Mathf.Max(0.05f, l.Pitch);   // WebGL yalnızca pozitif perde çalar
 
             if (paused && l.Source.isPlaying)        l.Source.Pause();
