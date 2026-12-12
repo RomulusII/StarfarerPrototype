@@ -41,7 +41,13 @@ public class GameManager : MonoBehaviour
         // hedefe göre okuyacağımızı da belirsiz bırakıyordu.
         //
         // Masaüstünde vSync bunu zaten ezer; orada etkisi yoktur.
-        Application.targetFrameRate = 60;
+        //
+        // Simülasyonda YAZILMAZ: SimRuntime kare hızını sınırsız bırakıp
+        // hızlandırmayı captureDeltaTime ile yapar. Bu satır ondan sonra
+        // çalıştığı için 2026-09-05'ten beri her sim koşusu gerçek zamanda
+        // (×1) koşuyordu — ~43× yerine.
+        if (!SimRuntime.Active)
+            Application.targetFrameRate = 60;
 
         // Kadraj önbelleği statiktir; sahne yeniden yüklenince (ölüm → restart)
         // hayatta kalır ve eski en-boy oranıyla hesaplanmış kalırdı.

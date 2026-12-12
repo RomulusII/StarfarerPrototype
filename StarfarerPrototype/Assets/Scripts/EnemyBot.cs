@@ -192,8 +192,6 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
     // Kaçış tarafı her sortide değişir — deterministik imza manevrası
     int _escapeSide = 1;
 
-    // Kalkan kapasitesinin kaçta kaçı kristal olarak düşer
-    const float CrystalPerShieldPoint = 0.1f;
 
     // ── Unity lifecycle ───────────────────────────────────────────────────────
 
@@ -1741,7 +1739,7 @@ public class EnemyBot : MonoBehaviour, ITurretTarget
     {
         if (data == null || data.maxShield <= 0f) return;
 
-        float amount = data.maxShield * CrystalPerShieldPoint;
+        float amount = data.maxShield * BalanceConfig.Instance.crystalPerShieldPoint;
         if (amount < 0.5f) return;
 
         var go = new GameObject("Debris_Crystal");

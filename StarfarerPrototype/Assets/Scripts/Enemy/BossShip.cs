@@ -82,8 +82,6 @@ public class BossShip : MonoBehaviour, ITurretTarget
     const int   DeathPieces        = 8;
     const float DeathPieceInterval = 0.18f;
 
-    // Kalkan kapasitesinin kaçta kaçı kristal olarak düşer — EnemyBot ile aynı kural
-    const float CrystalPerShieldPoint = 0.1f;
 
     // Turret puanlamasında boss'un temel tehdit değeri (EnemyTypeData.threatScore ölçeğinde)
     const float BossThreatValue = 25f;
@@ -692,7 +690,7 @@ public class BossShip : MonoBehaviour, ITurretTarget
     /// </summary>
     void DropCrystals()
     {
-        float total = _maxShieldHP * CrystalPerShieldPoint;
+        float total = _maxShieldHP * BalanceConfig.Instance.crystalPerShieldPoint;
         if (total < 1f) return;
 
         int pieces = Random.Range(2, 4);

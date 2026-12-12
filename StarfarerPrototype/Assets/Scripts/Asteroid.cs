@@ -51,7 +51,8 @@ public class Asteroid : MonoBehaviour, ITurretTarget
     //   parça başına = levelin asteroit bütçesi / (dakikadaki büyük × 6.25)
     const float SmallsPerLarge   = 6.25f;
     const float LargesPerLevel   = 14f;   // ~3.5 dakikalık level, ~4/dk
-    const float CrystalChance    = 0.12f;
+    // Kristal olasılığı ve tabanı BalanceConfig'te (asteroidCrystalChance /
+    // asteroidCrystalMin) — sim --set ile ezebilsin diye.
 
     // Kristal parçası KENDİ tabanını taşır, metalinkini değil.
     //
@@ -64,7 +65,6 @@ public class Asteroid : MonoBehaviour, ITurretTarget
     // Nadir düşen şey İRİ düşmeli: %12'lik bir olay, gerçekleştiğinde görünür
     // olmalı. 3 birimlik taban, tam parçalanmış büyük asteroidi ~2.3 kristale
     // çıkarır — dokümante edilen ~3.7 hedefinin mertebesinde.
-    const float CrystalMinAmount = 3f;
 
     static float SmallResourceAmount
     {
@@ -257,10 +257,10 @@ public class Asteroid : MonoBehaviour, ITurretTarget
 
     void DropDebris()
     {
-        bool crystal = Random.value < CrystalChance;
+        bool crystal = Random.value < BalanceConfig.Instance.asteroidCrystalChance;
         var  type    = crystal ? ResourceType.EnergyCrystal : ResourceType.RawMaterial;
         float amount = crystal
-            ? Mathf.Max(CrystalMinAmount, SmallResourceAmount)
+            ? Mathf.Max(BalanceConfig.Instance.asteroidCrystalMin, SmallResourceAmount)
             : SmallResourceAmount;
 
         var go = new GameObject(crystal ? "Debris_Crystal" : "Debris");
