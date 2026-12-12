@@ -1123,7 +1123,7 @@ levelin 1.5–3 katı gelir eder; zırhın sonu kasten ulaşılamaz bir anıt.
 Odaklanmış bir build kampanya boyunca 2–4 izi sonuna kadar götürebilir.
 
 **Kristal en dar kaynak.** Kalkan izi tek kristal harcayan komponent ve Sv10'u
-6.164 tutuyor; kristal geliri ise yalnızca kalkanlı düşmanlardan ve %12'lik
+6.164 tutuyor; kristal geliri ise yalnızca kalkanlı düşmanlardan ve %25'lik
 asteroit şansından geliyor. Ölçülecek ilk şey bu.
 
 **Neden 1.5 değil 1.25:** turret ve ana silahta hasar **ve** ateş hızı ikisi de
@@ -1431,7 +1431,7 @@ savaşçının onu görmezden gelmesi için sebep yok.
   beklemiyor, boşaltır boşaltmaz yeniden çıkıyordu.
 
 **Geminin kendi kristal ambarı 50 → 100.** Kristal metalden çok daha yavaş
-akıyor: yalnızca kalkanlı düşmanlardan ve asteroitlerin %12'sinden geliyor.
+akıyor: yalnızca kalkanlı düşmanlardan ve asteroitlerin %25'inden geliyor.
 50'lik tavanla oyuncu ilk kalkan yükseltmesini biriktiremeden tavana çarpıp
 kaynağı yakıyordu — yani depo kurulana kadar kristal TOPLAMANIN anlamı yoktu.
 
@@ -1441,23 +1441,40 @@ kaynağı yakıyordu — yani depo kurulana kadar kristal TOPLAMANIN anlamı yok
 paylaşıyordu ama bu hiç gerekçelendirilmemişti — tek bir kod yolunu
 paylaşmalarından düşmüştü. Level 1'de parça başına 0.5 kaynak × %12 düşme
 olasılığı, yani tam parçalanmış bir büyük asteroit **0.37 kristal** veriyordu;
-sayaç kıpırdamıyordu. Nadir düşen şey İRİ düşmeli: `CrystalMinAmount = 3`.
+sayaç kıpırdamıyordu. Nadir düşen şey İRİ düşmeli: `asteroidCrystalMin = 3`.
 Enkaz da parlak camgöbeği ve daha iri çizilir (eski mavimsi gri ~7 pikselde
 kahverengi metalden ayırt edilemiyordu).
 
 | Kaynak | Kristal | Not |
 |--------|---------|-----|
-| Kalkanlı düşman | `maxShield × 0.1` | Kalkan teknolojisi kristal tabanlı. Bölüm HP çarpanı kalkanı da büyüttüğü için getiri bölümle artar. |
-| Asteroit (tam parçalanmış büyük) | ~2.3 | `CrystalChance` = %12, kristal parça başına en az 3 birim |
-| Boss (komuta gemisi) | `maxShield × 0.1` ≈ 30 | Kalkanlı gemiyle aynı kural, 2–3 parçaya bölünür. Miktar henüz dengelenmedi. |
+| Kalkanlı düşman | `maxShield × 0.15` | Kalkan teknolojisi kristal tabanlı. |
+| Asteroit (tam parçalanmış büyük) | ~4.7 | `asteroidCrystalChance` = %25, kristal parça başına en az 3 birim |
+| Boss (komuta gemisi) | `maxShield × 0.15` | Kalkanlı gemiyle aynı kural, 2–3 parçaya bölünür. Miktar henüz dengelenmedi. |
 
-Kalkanlı düşman ≈ 4 kristal (bölüm 5'te), ≈ 7 kristal (bölüm 9'da). Büyük asteroit
-kabaca bir kalkanlı düşmana denk — ama 205 HP'ye karşılık, yani HP başına daha az
-verimli (0.030 vs 0.044). Asteroit pasif/opsiyonel kaynak olarak tasarlandı.
+Üç sayının sahibi `BalanceConfig` ("Kristal"), yani sim `--set` ile ezebilir.
 
-**Kristal talebi şimdilik arzın altında** (canlı katalogda kristal isteyen tek şey lazer
-zinciri: oyun boyu 80). Bilinçli olarak ertelendi — ileride eklenecek yetenekler kristal
-harcayacak ve fazlalık orada erirken denge kurulacak. Erken müdahale edilmeyecek.
+**Kristal artırıldı (denge r22).** Eskiden "kristal talebi arzın altında" deniyordu;
+bilgisayar (kurulum 40 + yükseltmeler 120 / 198 / 327 = **685**) ve kalkan izi
+geldikten sonra ölçüm tersini gösterdi. Bilgisayar turret isabetinin ana kolu:
+Sv3 bilgisayar turret isabetini **%35 → %53** çıkarıyor, alınan hasarı level
+başına %23 düşürüyor (`bilg-yok` / `bilg-max`, odak, level 1–40, 5'er koşu;
+Sv3 `aim*NoComputer` ezmeleriyle taklit edildi).
+
+| Toplanan kristal (birikimli) | Lv10 | Lv20 | Lv30 |
+|---|---|---|---|
+| Eski (%12, 0.10) | 24 | 133 | 343 |
+| Yalnızca asteroit %25 | 54 | 195 | 412 |
+| **Şimdi (%25, 0.15)** | **56** | **205** | **525** |
+
+Koşular: `bilg-yok` (taban), `kristal-ast25`, `kristal-ast25-kalkan15` — odak
+profil, level 1–40, 5'er koşu. Ulaşılan level, isabet ve level süresi gürültünün
+içinde (≈): sim odak profilde kristali yalnızca kalkan izine harcıyor (koşu başına
+365) ve bilgisayarı hiç almıyor, yani FAYDAYI ölçemiyor — ölçülen şey yalnızca
+arz. Bilgisayarın kurulumu + ilk yükseltmesi (160) eskiden ~level 20'de, şimdi
+~level 16'da biriktirilebilir (başka harcama olmadan). Tavanda yanan kristal her iki tarafta 0.
+
+**Bedeli:** asteroidin aynı parçası ya metal ya kristal düşürür, yani asteroit
+METALİ ~%15 azaldı (asteroit gelirin ~%18'i → toplam metal ~%3).
 
 **Metal sıfırdan başlar.** `ResourceInventory.metal = 0`. Önceki 500 değeri test içindi.
 

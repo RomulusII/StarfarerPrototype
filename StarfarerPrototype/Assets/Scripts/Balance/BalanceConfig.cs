@@ -101,15 +101,19 @@ public class BalanceConfig : ScriptableObject
     [Header("Kristal")]
     [Tooltip("Küçük asteroit parçasının metal yerine kristal düşürme olasılığı. " +
              "Level 21'e (ilk kalkanlı tip) kadar kristalin neredeyse TEK " +
-             "kaynağı budur.")]
-    [Range(0f, 1f)] public float asteroidCrystalChance = 0.12f;
+             "kaynağı budur.\n\n" +
+             "Denge r22: 0.12 → 0.25. 0.12 ile level 10'a kadar toplam 24 " +
+             "kristal toplanıyordu; bilgisayarın kurulumu ve ilk yükseltmesi " +
+             "(160) level 20'den önce alınamıyordu. Ölçüm: kristal-ast25-kalkan15.")]
+    [Range(0f, 1f)] public float asteroidCrystalChance = 0.25f;
 
     [Tooltip("Kristal parçasının en az miktarı — nadir düşen şey iri düşmeli.")]
     public float asteroidCrystalMin = 3f;
 
     [Tooltip("Kalkanlı düşman ve boss, kalkan kapasitesinin bu oranını kristal " +
-             "olarak düşürür.")]
-    public float crystalPerShieldPoint = 0.1f;
+             "olarak düşürür. Denge r22: 0.10 → 0.15 (level 21'den sonraki " +
+             "kristalin ~%80'i buradan).")]
+    public float crystalPerShieldPoint = 0.15f;
 
     [Tooltip("Bir level içinde her dalganın bir öncekine göre büyüme oranı. " +
              "Level kendi zirvesiyle bitsin diye: ilk dalga ısınma, son dalga " +

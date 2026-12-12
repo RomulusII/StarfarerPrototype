@@ -62,7 +62,7 @@ public class Asteroid : MonoBehaviour, ITurretTarget
     // 0.37 kristal veriyordu. Sayaç kıpırdamıyordu; oyuncu için asteroitler
     // kristal DÜŞÜRMÜYOR demekti.
     //
-    // Nadir düşen şey İRİ düşmeli: %12'lik bir olay, gerçekleştiğinde görünür
+    // (Olasılık r22'de %12 → %25 oldu.) Nadir düşen şey İRİ düşmeli: bir olay, gerçekleştiğinde görünür
     // olmalı. 3 birimlik taban, tam parçalanmış büyük asteroidi ~2.3 kristale
     // çıkarır — dokümante edilen ~3.7 hedefinin mertebesinde.
 

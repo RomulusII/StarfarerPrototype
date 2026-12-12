@@ -150,6 +150,11 @@ public static class GameVersion
     ///  21 — POINT DEFENCE VE FLAK'E MENZİL İZİ. Sv0 katalog menzili (kısa
     ///       menzil düşürülmez), seviye başına +%5, tavan %125: PD 10.4 → 13,
     ///       Flak 8 → 10. PD/Flak menzilli koşular öncekilerle kıyaslanamaz.
+    ///  22 — KRİSTAL ARTTI. Asteroit kristal olasılığı %12 → %25, kalkan
+    ///       başına kristal 0.10 → 0.15. Level 10'a kadar toplanan kristal
+    ///       24 → 56, level 30'a kadar 343 → 525. Asteroit METALİ ~%15 azaldı
+    ///       (aynı parça ya metal ya kristal düşürür). Gelir verisi
+    ///       öncekilerle kıyaslanamaz.
     /// </summary>
-    public const int Denge = 21;
+    public const int Denge = 22;
 }
